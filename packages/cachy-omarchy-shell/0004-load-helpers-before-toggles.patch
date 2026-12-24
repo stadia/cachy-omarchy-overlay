@@ -1,0 +1,12 @@
+diff --git a/default/hypr/toggles.lua b/default/hypr/toggles.lua
+index bb9f28d4d..e592769a5 100644
+--- a/default/hypr/toggles.lua
++++ b/default/hypr/toggles.lua
+@@ -1,3 +1,7 @@
++-- The window-opaque and window-glassy toggles call o.window. Omarchy's own config
++-- has loaded the helpers by now; a config that requires only this file has not.
++require("default.hypr.helpers")
++
+ local paths = require("default.hypr.paths")
+ local require_all = require("default.hypr.require_all")
+ 

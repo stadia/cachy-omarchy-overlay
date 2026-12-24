@@ -4,6 +4,9 @@ import re
 import sys
 from pathlib import Path
 
+# The lookbehind keeps file names such as `zz-omarchy-dgx-spark.conf` out.
+NAME_RE = r"(?<![\w-])(omarchy-[a-z0-9-]+)"
+
 
 def main() -> int:
     audit = Path(sys.argv[1]).read_text()
@@ -24,8 +27,8 @@ def main() -> int:
         if m:
             classified[m.group(1)] = (m.group(2), m.group(3))
 
-    seen = set(re.findall(r"\b(omarchy-[a-z0-9-]+)", menu))
-    seen.update(re.findall(r"\b(omarchy-[a-z0-9-]+)", qml))
+    seen = set(re.findall(NAME_RE, menu))
+    seen.update(re.findall(NAME_RE, qml))
     missing = sorted(seen - set(classified))
     bad_action = sorted(
         name

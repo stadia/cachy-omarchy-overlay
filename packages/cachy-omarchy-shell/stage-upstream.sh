@@ -12,6 +12,25 @@ install -D -m644 "$src/version" "$dest/usr/share/cachy-omarchy/upstream/version"
 install -D -m644 "$src/logo.txt" "$dest/usr/share/cachy-omarchy/upstream/logo.txt"
 install -D -m644 "$src/default/omarchy/omarchy-menu.jsonc" \
   "$dest/usr/share/cachy-omarchy/upstream/default/omarchy/omarchy-menu.jsonc"
+# 4.5.0: 앱 런처가 숨길 .desktop 목록과, 셸이 등록하는 Hyprland 전역 단축키 목록.
+# 셸(AppLibrary/GlobalShortcuts)과 default/hypr/helpers.lua 가 읽는다.
+for f in launcher.hides shortcuts; do
+  install -D -m644 "$src/default/omarchy/$f" \
+    "$dest/usr/share/cachy-omarchy/upstream/default/omarchy/$f"
+done
+# 4.5.0: 셸·메뉴·헬퍼의 모든 문구가 default/i18n 카탈로그에서 온다. 없으면 화면에
+# 번역 키가 그대로 나온다 — 언어를 바꾸지 않는 사용자에게도 en 이 필요하다.
+cp -a "$src/default/i18n" "$dest/usr/share/cachy-omarchy/upstream/default/"
+# 4.5.0: 키보드 위젯(InputMethodState.qml)이 indicator.py 를 상주시킨다. 없으면 5초마다
+# 재시도하며 셸 로그에 오류를 쌓는다. omarchy-language 도 typing_setup.py 를 부른다.
+cp -a "$src/default/input-methods" "$dest/usr/share/cachy-omarchy/upstream/default/"
+# 4.5.0: omarchy-theme-set-glass 가 Ghostty/GTK 설정에 이 파일의 경로를 적는다.
+install -D -m644 "$src/default/gtk/glass.css" \
+  "$dest/usr/share/cachy-omarchy/upstream/default/gtk/glass.css"
+# 바 메뉴 버튼과 메뉴 행이 font family "omarchy" 의 전용 글리프를 쓴다. 글꼴이 없으면
+# 그 자리가 빈 네모가 된다. fontconfig 가 찾도록 시스템 글꼴 경로에 둔다.
+install -D -m644 "$src/default/fonts/omarchy/omarchy.ttf" \
+  "$dest/usr/share/fonts/omarchy/omarchy.ttf"
 # 테마 런타임: colors.toml 과 default/themed/*.tpl 은 같이 진화하는 한
 # 쌍이므로 셸과 같은 핀 커밋에서 함께 스테이징한다. omarchy-theme-set 은
 # $OMARCHY_PATH/themes 와 $OMARCHY_PATH/default/themed 를 참조한다.
@@ -26,11 +45,17 @@ cp -a "$src/default/themed" "$dest/usr/share/cachy-omarchy/upstream/default/"
 cp -a "$src/default/audio" "$dest/usr/share/cachy-omarchy/upstream/default/"
 install -D -m644 "$src/default/systemd/user/omarchy-speaker-tuning.service" \
   "$dest/usr/share/cachy-omarchy/upstream/default/systemd/user/omarchy-speaker-tuning.service"
+# 4.5.0: 지문이 등록된 사용자에게 omarchy-apply-lock 이 설치하는 fprintd 복구 파일.
+# 없으면 그 헬퍼가 PAM 지문 설정에 이르기 전에 실패한다. 패키지는 시스템 경로에
+# 직접 설치하지 않는다 — 헬퍼가 필요할 때만 복사한다.
+for f in system-sleep/fprintd-resume system/fprintd.service.d/10-stop-timeout.conf; do
+  install -D -m644 "$src/default/systemd/$f" \
+    "$dest/usr/share/cachy-omarchy/upstream/default/systemd/$f"
+done
 # 하이프랜드 토글 스니펫: omarchy-hyprland-toggle 의 on() 경로가
 # $OMARCHY_PATH/default/hypr/toggles/$FLAG.lua 를 사용자 hypr 설정으로 복사한다
-# (bin/omarchy-hyprland-toggle:18 FLAG_SOURCE). 정적 lua 조각 3개 —
-# flags.lua / single-window-aspect-ratio.lua / window-no-gaps.lua. default/hypr
-# 전체가 아니라 이 디렉터리와 바로 아래 seam 모듈만 올린다 (나머지 hypr 설정은
+# (bin/omarchy-hyprland-toggle 의 FLAG_SOURCE). 정적 lua 조각 모음이다 — 4.5.0 이
+# 모서리/투명도/유리 효과/애니메이션 조각을 더했다. default/hypr 전체가 아니라 이 디렉터리와 바로 아래 seam 모듈만 올린다 (나머지 hypr 설정은
 # CachyOS 소유).
 install -d "$dest/usr/share/cachy-omarchy/upstream/default/hypr"
 cp -a "$src/default/hypr/toggles" \
@@ -38,8 +63,10 @@ cp -a "$src/default/hypr/toggles" \
 # toggles seam (#12): overlay/hypr/bindings.lua 가 bootstrap.lua 로 package.path 를
 # 세운 뒤 require("default.hypr.toggles") 를 부른다. 그 require 체인이 닿는
 # 모듈만 verbatim 으로 올린다 — default/hypr 의 나머지(envs/input/bindings 등)는
-# 여전히 CachyOS 소유다.
-for f in bootstrap toggles paths require_all disabled-input-device workspace-layouts; do
+# 여전히 CachyOS 소유다. 4.5.0: workspace-layouts 가 workspace-modes 를, 그것이
+# helpers 를 부르고, window-glassy/bar-glassy 토글이 glass 를 부른다.
+for f in bootstrap toggles paths require_all disabled-input-device workspace-layouts \
+  workspace-modes helpers glass; do
   install -D -m644 "$src/default/hypr/$f.lua" \
     "$dest/usr/share/cachy-omarchy/upstream/default/hypr/$f.lua"
 done
@@ -87,11 +114,12 @@ install -D -m644 "$src/default/ghostty/screensaver" \
 # 노출 집합 = 스테이징 집합 (SPEC §45). 이 배열이 단일 정의다 — 아래 두 루프가
 # 같은 배열을 돌기 때문에 스테이징 목록과 /usr/bin 노출 목록이 갈라질 수 없다.
 # tests/package/test_usr_bin_helpers.sh 가 `helpers=(` 로 이 블록을 파싱한다.
-# 메뉴 style.bar + 세션 lock/logout/reboot/shutdown. factory-reset 은
+# 메뉴 style.bar + 세션 lock/logout/reboot/shutdown (4.5.0 부터 뒤의 셋은
+# omarchy-system <logout|reboot|shutdown> 하나다). factory-reset 은
 # Omarchy ISO @factory 전제라 PATH 에 올리지 않는다. 전이는 메뉴 exec 가
 # 극장 실패하지 않도록 기능 단위로 묶는다: omarchy-bar 는 source
 # omarchy-shell-config 후 omarchy-plugin-catalog / omarchy-shell IPC 를
-# 부르고, logout/reboot/shutdown 은 omarchy-osd(이미 위) +
+# 부르고, omarchy-system 은 omarchy-osd(이미 위) +
 # omarchy-hyprland-window-close-all + omarchy-state 를 부른다.
 # omarchy-apply-lock 은 omarchy-system-lock 의 전제라 같이 온다. 업스트림은
 # 이것을 install/config/lockscreen-pam.sh 에서 한 번 돌려
@@ -166,9 +194,7 @@ helpers=(
   omarchy-plugin-catalog
   omarchy-system-lock
   omarchy-apply-lock
-  omarchy-system-logout
-  omarchy-system-reboot
-  omarchy-system-shutdown
+  omarchy-system
   omarchy-hyprland-window-close-all
   omarchy-state
   omarchy-audio-output-switch
@@ -352,12 +378,42 @@ helpers=(
   # setup.network.dns.custom(omarchy-dns) 행이 이 런처를 거친다.
   # restart-gum 은 source 되고, show-logo/show-done 은 터미널 안에서 실행되므로
   # 네 헬퍼와 위의 logo.txt 를 기능 단위로 verbatim 스테이징한다.
-  # gum 은 이미 depends, xdg-terminal-exec 은 이미 AUR optdepend,
+  # gum 과 xdg-terminal-exec 은 이미 depends,
   # uwsm-app 은 uwsm 패키지 소유라 새 의존 선언은 없다.
   omarchy-restart-gum
   omarchy-show-logo
   omarchy-show-done
   omarchy-launch-floating-terminal-with-presentation
+  # 4.5.0 다국어: 거의 모든 헬퍼가 omarchy-i18n 으로 문구를 얻는다. omarchy-language
+  # 는 언어를 읽고 바꾼다(메뉴 Setup > Language). 시스템에 이미 있는 로케일로는
+  # 바뀌지만, 새 로케일을 만드는 omarchy-locale-generate 는 레지스트리 경로가
+  # /usr/share/omarchy 로 고정돼 있어 올리지 않는다(closure-exceptions.tsv).
+  omarchy-i18n
+  omarchy-language
+  # 4.5.0 작업 공간 레이아웃과 dock. dock 은 floating 작업 공간에서만 보인다.
+  omarchy-dock
+  omarchy-hyprland-workspace-layout-current
+  omarchy-hyprland-workspace-layout-default
+  # 4.5.0 메뉴 Appearance: 창 모서리/투명도/애니메이션. 모두 사용자 상태 디렉터리의
+  # toggle 조각만 바꾸며, 투명도는 theme-set-glass 로 현재 테마의 터미널 설정을 고친다.
+  omarchy-hyprland-corners
+  omarchy-hyprland-window-transparency
+  omarchy-toggle-animations
+  omarchy-theme-set-glass
+  # 4.5.0 omarchy-theme-set 이 부르는 훅. fcitx5 는 테마 디렉터리가 이미 있을 때만,
+  # hunk 는 실행 중일 때만 동작한다. 배경 인트로 영상은 owe 가 있어야 재생된다.
+  omarchy-theme-set-fcitx5
+  omarchy-theme-set-hunk
+  omarchy-theme-bg-boot-intro
+  # 4.5.0 메뉴 when 가드와 네트워크 패널.
+  omarchy-sleep-disabled
+  omarchy-network-wifi-connected
+  omarchy-network-captive-portal
+  # 4.5.0 이 기존 헬퍼에서 떼어낸 부품: 녹화 프로세스 판별, 웹앱 창 클래스,
+  # omarchy-sudo-passwordless 가 source 하는 보안 함수 모음.
+  omarchy-capture-screenrecording-process
+  omarchy-webapp-window-class
+  omarchy-security-functions
 )
 
 for helper in "${helpers[@]}"; do

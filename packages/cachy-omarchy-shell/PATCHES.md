@@ -10,16 +10,21 @@ against the commit pinned by `packages/cachy-omarchy-shell/PKGBUILD:_commit`.
 
 Patch: `0001-stop-plugin-watcher-on-shell-exit.patch`
 
-Reason: Quickshell 0.3.0 leaves the `inotifywait` child alive when its Process owner exits.
-It also installs no `SIGTERM` handler, so it dies at exit 143 with no QML engine teardown and
-`Component.onDestruction` never runs on the real exit paths (`omarchy-restart-shell`,
-logout). The patch therefore carries two devices: the QML-side `stopLocalPluginWatcher()` for
-clean engine teardown, and `setpriv --pdeathsig TERM --` on the watcher command so the kernel
-reaps it whichever way the shell dies. Runtime evidence: `tests/runtime/test_reload_watcher_reap.sh`.
+Reason: Quickshell leaves the `inotifywait` child alive when its Process owner exits. It also installs
+no `SIGTERM` handler, so a killed shell dies at exit 143 with no QML engine teardown. Since 4.5.0
+upstream stops the watcher in `Component.onDestruction` and, at the next shell start, reaps watchers
+whose shell is gone; neither covers a killed shell until another one starts. The input-device watcher
+added in 4.5.0 (`Commons/InputDevices.qml`) has no cleanup at all and left one `inotifywait` behind per
+shell exit. The patch adds only `setpriv --pdeathsig TERM --` to both commands, so the kernel reaps them
+whichever way the shell dies. Runtime evidence: `tests/runtime/test_reload_watcher_reap.sh`.
+
+Until 4.5.0 the patch also carried its own `onDestruction` handler. Next to upstream's it still applied
+cleanly but made QML reject `PluginRegistry.qml`, and the shell did not start;
+`tests/lib/qml_duplicates.py` (run by `tests/package/test_package_files.sh`) now catches that.
 
 Upstream issue: not filed.
 
-Can remove when: Quickshell/upstream guarantees child Process cleanup and this patch no longer applies.
+Can remove when: Quickshell/upstream guarantees child Process cleanup for a killed shell too.
 
 ## Polkit cancellation before session lock
 
@@ -53,3 +58,44 @@ one line on stderr and its (partial) result is not cached; a menu that cannot be
 Upstream issue: not filed.
 
 Can remove when: upstream's sheet lists description-less binds and joins them without a description.
+
+## Helpers loaded before the toggles
+
+Patch: `0004-load-helpers-before-toggles.patch`
+
+Reason: since 4.5.0 the `window-opaque` and `window-glassy` toggles call the global `o.window`, but
+`default/hypr/toggles.lua` relies on Omarchy's own `hyprland.lua` having loaded `default.hypr.helpers`.
+Our `bindings.lua` requires only the toggles, and the user's copy of it is never overwritten on upgrade,
+so the fix has to be in the packaged module. Covered by `tests/runtime/test_toggles_seam.sh`.
+
+Upstream issue: not filed.
+
+Can remove when: upstream's `toggles.lua` loads the helpers itself.
+
+## Saved layouts converted before the default changes
+
+Patch: `0005-convert-saved-layouts-before-default-change.patch`
+
+Reason: up to 4.0.5 a workspace layout was saved as a plain `hl.workspace_rule`, which names no mode. With
+a floating default those workspaces would float too. Upstream converts the files in
+`migrations/1791698594.sh`, but this package runs no migrations. The files are only misread once a default
+is saved, so `omarchy-hyprland-workspace-layout-default` converts them just before it saves one. Covered by
+`tests/runtime/test_toggles_seam.sh`.
+
+Upstream issue: none; upstream relies on its migration.
+
+Can remove when: upgrades from 4.0.5 or older are no longer supported.
+
+## Only generated locales offered
+
+Patch: `0006-offer-only-generated-locales.patch`
+
+Reason: `omarchy-locale-generate` is not staged (`tests/data/closure-exceptions.tsv`), so choosing a
+language without a generated locale ran a missing command through `pkexec` and failed without a message.
+`omarchy-language list`, which the menu reads, now lists only languages whose locale exists, and choosing
+another one on the command line explains how to generate it. Covered by
+`tests/runtime/test_language_locales.sh`.
+
+Upstream issue: none; upstream ships the generator.
+
+Can remove when: this package stages a working `omarchy-locale-generate`.

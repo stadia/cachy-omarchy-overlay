@@ -8,6 +8,7 @@
 # On any failure the tracked files are restored with git, the artifacts that
 # were in build/ come back, and build/omarchy goes back to the old pin (or is
 # removed if this run created it); --keep leaves the failed state in place.
+# The target is the newest stable release, or the one named with --to.
 set -euo pipefail
 
 repo_root=${COO_REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
@@ -20,14 +21,21 @@ shell_pkg=$shell_dir/PKGBUILD
 tracked=(upstream.lock packages/cachy-omarchy-shell/PKGBUILD README.md README.ko-KR.md)
 
 fail() { printf 'error: %s\n' "$1" >&2; exit 1; }
-usage() { printf 'Usage: update-upstream [--keep]\n'; }
+usage() { printf 'Usage: update-upstream [--keep] [--to VERSION]\n'; }
 keep=0
-case ${1:-} in
-  --help) usage; exit 0 ;;
-  --keep) keep=1 ;;
-  '') ;;
-  *) usage >&2; exit 1 ;;
-esac
+wanted=""
+while (( $# )); do
+  case $1 in
+    --help) usage; exit 0 ;;
+    --keep) keep=1 ;;
+    --to)
+      [[ ${2:-} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "--to needs a release version like 4.5.0"
+      wanted=$2
+      shift ;;
+    *) usage >&2; exit 1 ;;
+  esac
+  shift
+done
 [[ -f $lock && -f $shell_pkg ]] || fail 'repository update metadata is incomplete'
 # shellcheck disable=SC1090
 source "$lock"
@@ -36,7 +44,7 @@ source "$repo_root/bin/upstream-tag.sh"
 # shellcheck disable=SC1091
 source "$repo_root/bin/package-names.sh"
 
-coo_latest_upstream_tag "$git_bin" "$OMARCHY_REPOSITORY" || exit 1
+coo_latest_upstream_tag "$git_bin" "$OMARCHY_REPOSITORY" "$wanted" || exit 1
 latest=$COO_LATEST_VERSION
 commit=$COO_LATEST_COMMIT
 if [[ $latest == "$OMARCHY_VERSION" && $commit == "$OMARCHY_COMMIT" ]]; then

@@ -42,6 +42,36 @@ local function stub()
   })
 end
 hl = stub()
+-- workspace-modes.lua 가 ipairs 로 도는 목록들이다. stub 은 인덱스마다 값을 주므로
+-- 빈 목록을 돌려주지 않으면 끝나지 않는다.
+hl.get_windows = function() return {} end
+hl.get_workspace_windows = function() return {} end
+hl.get_loaded_plugins = function() return {} end
+local rule_log = os.getenv("COO_HL_RULE_LOG")
+if rule_log then
+  hl.workspace_rule = function(t)
+    local f = io.open(rule_log, "a")
+    if f then
+      f:write("workspace=" .. tostring(t.workspace) .. " layout=" .. tostring(t.layout) .. "\n")
+      f:close()
+    end
+  end
+end
+local window_log = os.getenv("COO_HL_WINDOW_LOG")
+if window_log then
+  -- 같은 이름의 규칙은 덮어쓰이므로 마지막 상태만 이름순으로 남긴다.
+  local rules = {}
+  hl.window_rule = function(t)
+    if not t.name then return end
+    rules[t.name] = t.enabled ~= false and t.match.workspace or nil
+    local names = {}
+    for name in pairs(rules) do names[#names + 1] = name end
+    table.sort(names)
+    local f = assert(io.open(window_log, "w"))
+    for _, name in ipairs(names) do f:write(name .. " " .. rules[name] .. "\n") end
+    f:close()
+  end
+end
 local device_log = os.getenv("COO_HL_DEVICE_LOG")
 if device_log then
   hl.device = function(t)
@@ -167,6 +197,73 @@ LUA
 run_harness "$h4"; rc=$?
 assert_eq "$rc" "0" "레이아웃 파일이 있어도 설정이 죽지 않는다"
 assert_file_exists "$h4/layout-loaded" "워크스페이스 레이아웃 파일이 실행된다"
+
+# 경우 4b (4.5.0): omarchy-hyprland-workspace-layout-toggle 이 쓰는 형식
+# (o.workspace_mode{...})이 적용된다. workspace-modes.lua 나 helpers.lua 가
+# 패키지에 없으면 저장한 레이아웃이 로그인마다 조용히 사라진다.
+h4b=$COO_TEST_SANDBOX/h4b
+mkdir -p "$h4b/.local/state/omarchy/workspace-layouts"
+printf 'o.workspace_mode({ workspace = "3", mode = "scrolling" })\n' \
+  > "$h4b/.local/state/omarchy/workspace-layouts/3.lua"
+COO_HL_REQUIRE_WRAP=1 COO_REQUIRE_ERR_LOG="$h4b/require-errors.log" \
+  COO_HL_RULE_LOG="$h4b/rules.log" run_harness "$h4b"; rc=$?
+assert_eq "$rc" "0" "4.5.0 레이아웃 파일이 설정을 죽이지 않는다"
+assert_eq "$(cat "$h4b/rules.log" 2>/dev/null)" "workspace=3 layout=scrolling" \
+  "저장된 작업 공간 레이아웃이 적용된다"
+assert_eq "$(cat "$h4b/require-errors.log" 2>/dev/null)" "" "require 체인에 빠진 모듈이 없다"
+
+# 경우 4c (4.5.0): 배포하는 toggle 조각이 모두 오류 없이 로드된다. glassy 조각은
+# default.hypr.glass 를, window-* 조각은 helpers 의 o.window 를 전제한다. bindings.lua
+# 는 4.0.5 와 같은 내용이라 helpers 를 부르지 않는다 — toggles.lua 가 스스로 불러야
+# (패치 0004) 업그레이드한 사용자의 기존 사본에서도 동작한다.
+[[ $src == *'require("default.hypr.helpers")'* ]] && x=1 || x=0
+assert_eq "$x" "0" "bindings.lua 는 helpers 를 직접 부르지 않는다 (기존 사본과 같은 조건)"
+h4c=$COO_TEST_SANDBOX/h4c
+mkdir -p "$h4c/.local/state/omarchy/toggles/hypr"
+cp "$OMARCHY_ROOT"/default/hypr/toggles/*.lua "$h4c/.local/state/omarchy/toggles/hypr/"
+COO_HL_REQUIRE_WRAP=1 COO_REQUIRE_ERR_LOG="$h4c/require-errors.log" run_harness "$h4c"; rc=$?
+assert_eq "$rc" "0" "배포하는 toggle 조각이 설정을 죽이지 않는다"
+assert_eq "$(cat "$h4c/require-errors.log" 2>/dev/null)" "" "배포하는 toggle 조각이 모두 로드된다"
+
+# 경우 4d (4.5.0): 4.0.5 가 쓴 레이아웃 파일(hl.workspace_rule)은 mode 를 남기지 않아
+# 기본값을 floating 으로 바꾸면 그 작업 공간까지 floating 이 된다. 기본값을 바꾸는
+# 헬퍼가 먼저 변환해야 한다(패치 0005).
+h4d=$COO_TEST_SANDBOX/h4d
+layouts=$h4d/.local/state/omarchy/workspace-layouts
+mkdir -p "$layouts" "$h4d/bin"
+printf 'hl.workspace_rule({ workspace = "3", layout = "scrolling" })\n' >"$layouts/3.lua"
+printf 'hl.workspace_rule({ workspace = "4", layout = "dwindle" })\n' >"$layouts/4.lua"
+cat >"$h4d/bin/hyprctl" <<'SH'
+#!/usr/bin/env bash
+[[ ${COO_HYPRCTL_FAIL:-} == 1 ]] && exit 1
+case $1 in
+  workspaces) echo '[{"id":3,"windows":1,"tiledLayout":"scrolling"},{"id":4,"windows":0,"tiledLayout":"dwindle"}]' ;;
+  clients) echo '[]' ;;
+esac
+SH
+for c in omarchy-i18n omarchy-notification-send omarchy-restart-hyprctl omarchy-shell; do
+  printf '#!/usr/bin/env bash\n' >"$h4d/bin/$c"
+done
+chmod +x "$h4d/bin/"*
+set_default() {
+  env -u XDG_STATE_HOME HOME="$h4d" PATH="$h4d/bin:$OMARCHY_ROOT/bin:/usr/bin" \
+    "$OMARCHY_ROOT/bin/omarchy-hyprland-workspace-layout-default" "$1" 2>/dev/null
+}
+before=$(cat "$layouts/3.lua")
+COO_HYPRCTL_FAIL=1 set_default floating; rc=$?
+assert_eq "$rc" "1" "작업 공간을 읽지 못하면 실패한다"
+assert_eq "$(cat "$layouts/3.lua")" "$before" "실패하면 저장된 레이아웃을 바꾸지 않는다"
+set_default floating; rc=$?
+assert_eq "$rc" "0" "기본 레이아웃을 floating 으로 바꾼다"
+assert_eq "$(cat "$layouts/3.lua")" 'o.workspace_mode({ workspace = "3", mode = "scrolling" })' \
+  "4.0.5 레이아웃 파일이 mode 형식으로 변환된다"
+[[ -e $layouts/4.lua ]] && x=1 || x=0
+assert_eq "$x" "0" "창이 없는 작업 공간은 업스트림대로 새 기본값을 따른다"
+COO_HL_WINDOW_LOG="$h4d/windows.log" run_harness "$h4d"; rc=$?
+assert_eq "$rc" "0" "변환된 레이아웃과 floating 기본값이 로드된다"
+assert_eq "$(grep '^omarchy-floating-open' "$h4d/windows.log" 2>/dev/null)" \
+  "$(printf 'omarchy-floating-open-1 r[1-2]\nomarchy-floating-open-2 r[4-2147483647]')" \
+  "저장된 scrolling 작업 공간 3 은 floating 규칙에서 빠진다"
 
 # 경우 5 (4.0.1): 레거시 touchpad-disabled.lua / touchscreen-disabled.lua 는
 # 절대 코드로 로드하지 않는다. 업스트림 4.0.1 toggles.lua 의 exclude 와 같은

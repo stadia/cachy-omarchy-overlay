@@ -11,11 +11,12 @@ hyprctl	hyprland	HARD	이미 depends(hyprland)
 uwsm-app	uwsm	HARD	이미 depends(uwsm)
 wtype	wtype	HARD	이미 depends
 wl-copy	wl-clipboard	HARD	이미 depends
+wl-paste	wl-clipboard	HARD	이미 depends
 wpctl	wireplumber	HARD	오디오 입력/싱크 헬퍼 구동 기계 — wireplumber 이미 depends
 pw-link	pipewire	HARD	4.0.5 omarchy-audio-output-sink 가 링크 상태를 읽는다 — wireplumber/pipewire-pulse 가 pipewire 를 끌어오므로 이미 설치돼 있다
 xdg-mime	xdg-utils	HARD	이미 depends
 xdg-settings	xdg-utils	HARD	이미 depends
-xdg-terminal-exec	xdg-terminal-exec	AUR	터미널 실행의 구동 기계(HARD 성격) — omarchy-launch-tui/omarchy-launch-terminal/omarchy-launch-floating-terminal-with-presentation 전부 이것 없이는 실패한다. 그럼에도 리포엔 없고 AUR 전용(pacman -Si 0건, AUR RPC info 1건 실측)이라 depends 로 못 두고 optdepends 로 내린다 — pacman -U 는 depends 를 리포/설치된 패키지로만 해결하므로(bin/install-packages) AUR 전용을 depends 에 넣으면 우리 패키지 자체가 설치 불가해진다. xdg-utils 는 이 바이너리를 제공하지 않는다(pacman -Ql 실측).
+xdg-terminal-exec	xdg-terminal-exec	HARD	터미널 실행의 구동 기계 — omarchy-launch-tui/omarchy-launch-terminal/omarchy-launch-floating-terminal-with-presentation 전부 이것 없이는 실패한다. AUR 에서 extra 로 옮겨져(2026-12-24 pacman -Si 실측) depends 로 선언
 pgrep	procps-ng	HARD	이미 depends
 pkill	procps-ng	HARD	이미 depends
 ps	procps-ng	HARD	이미 depends
@@ -34,8 +35,10 @@ discord	discord	OPT	Discord 커뮤니티 실행 메뉴 항목
 fc-list	fontconfig	BASE	이미 선언된 의존의 전이 의존(§4.2 개정)
 fc-match	fontconfig	BASE	이미 선언된 의존의 전이 의존(§4.2 개정)
 ffmpeg	ffmpeg	OPT	화면 녹화 인코딩
+ffprobe	ffmpeg	OPT	화면 녹화 결과 확인(omarchy-capture-screenrecording)
+wf-recorder	wf-recorder	OPT	gpu-screen-recorder 를 쓸 수 없는 GPU 의 화면 녹화 대체
 gpu-screen-recorder	gpu-screen-recorder	OPT	화면 녹화 메뉴 항목
-grim	grim	HARD	스크린샷 캡처 행의 구동 기계(§4.2 개정) — grim 없이는 그 메뉴 행 자체가 동작 못 함
+grim	grim	HARD	OCR·QR 캡처 행의 구동 기계(§4.2 개정) — 4.5.0 부터 스크린샷은 omasnap 이 맡는다
 gtk-update-icon-cache	gtk-update-icon-cache	OPT	웹앱 아이콘 설치 후처리
 hyprpicker	hyprpicker	OPT	색상 선택 메뉴 항목
 iw	iw	OPT	Wi-Fi 진단 메뉴 항목
@@ -44,9 +47,10 @@ mpv	mpv	OPT	미디어 미리보기 메뉴 항목
 nmcli	networkmanager	OPT	네트워크 관리 메뉴 항목
 pkexec	polkit	BASE	이미 선언된 의존의 전이 의존(§4.2 개정)
 powerprofilesctl	power-profiles-daemon	OPT	전원 프로필 메뉴 항목
-slurp	slurp	HARD	스크린샷 영역 선택 행의 구동 기계(§4.2 개정) — grim과 짝을 이루는 동일 기능
+slurp	slurp	HARD	OCR·QR·화면 녹화 영역 선택의 구동 기계(§4.2 개정)
 sudo	sudo	HARD	cachy-omarchy-init 이 락스크린 PAM 서비스 설정을 omarchy-apply-lock 에 위임하며 그것이 root 를 요구한다 — 메뉴 행이 아니라 우리 설치 경로에서 도달(컨트롤러 룰링, task-2)
-tensaku-edit	tensaku	AUR	클립보드/스크린샷 편집기 기본값(omarchy-clipboard-open:33) — 미설치 시 폴백 없음. 바이너리명 tensaku-edit 는 패키지명이 아니다 — 실제 AUR 패키지는 tensaku(AUR RPC info 1건 실측, tensaku-bin/tensaku-git 도 별도 존재).
+omasnap	omasnap-bin	AUR	4.5.0 부터 스크린샷(omarchy-capture-screenshot)과 클립보드 이미지 열기(omarchy-clipboard-open)의 구동 기계 — 폴백 없음. 리포 무결과, AUR 에는 omasnap-bin 만 있다(2026-12-24 실측)
+owe	owe	AUR	동영상 배경·배경 인트로 렌더러. 호출부가 실패를 흡수해 부재 시 정지 이미지로 남는다. 리포 무결과, AUR RPC info 1건(2026-12-24 실측)
 tesseract	tesseract	OPT	OCR 메뉴 항목
 tmux	tmux	OPT	tmux 테마 훅 — v0.12.1 에서 depends 로 승격
 update-desktop-database	desktop-file-utils	OPT	webapp 제거 후 desktop DB 갱신(omarchy-webapp-remove) — 이전에는 BASE 로 적혀 있었으나 선언된 depends 의 전이 폐포에도 base/base-devel 에도 없다(BASE 정당성 검사 실측)
@@ -58,7 +62,7 @@ zbarimg	zbar	OPT	QR 코드 스캔 메뉴 항목
 tailscale	tailscale	OPT	Tailscale 패널 대상 애플리케이션 — QML .js command: 배열에서 도달(C1 수정 후 신규 발견), 사용자가 tailscale 을 가짐으로써 선택하는 능력
 which	which	HARD	Tailscale 패널의 존재 확인 구동 기계(C1 4번째 패턴 .command= 에서 신규 발견) — 대상이 아니라 패널 자체가 이 명령 없이는 상태를 못 읽음
 dropbox-cli	dropbox-cli	AUR	Dropbox 패널 대상 애플리케이션 — 사용자가 Dropbox 를 가짐으로써 선택하는 능력, C1 4번째 패턴에서 신규 발견. 리포엔 없고 AUR 전용(AUR RPC info 1건 실측).
-python3	python	OPT	Dropbox 패널의 번들 상태 스크립트(status.py) 실행기 — Dropbox 통합을 선택한 사용자에게만 의미 있음, C1 4번째 패턴에서 신규 발견
+python3	python	HARD	기본 활성인 keyboard-layout 위젯이 default/input-methods/indicator.py 를 상시 실행한다(InputMethodState.qml:19). 그 스크립트의 gi 는 python-gobject 가 제공하며 import 라 스캐너에 안 보인다 — 둘 다 depends
 list.sh	cachy-omarchy-shell	BASE	image-picker 플러그인이 함께 배포하는 번들 스크립트 — Arch 패키지가 아니라 같은 패키지 파일트리 안의 파일이라 항상 존재, C1 4번째 패턴에서 신규 발견
 killall	psmisc	OPT	터미널/에디터 리로드 시그널 테마 훅 — omarchy-restart-terminal, omarchy-restart-opencode 가 killall -SIGUSR1/2 를 쓴다. 이미 depends(psmisc)
 socat	socat	OPT	omarchy-launch-screensaver 가 Hyprland .socket2 이벤트 스트림을 읽어 모니터별 창 매핑을 기다린다 — 스크린세이버는 idle 진입이나 메뉴 선택으로만 도달하는 OPT 경로다

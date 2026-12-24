@@ -143,7 +143,7 @@ f=$(find "$state_dir/clipboard-open" -name 'clipboard.*.txt' 2>/dev/null | head 
 [[ -n $f && $(cat "$f") == "just some words" ]] && x=0 || x=1
 assert_eq "$x" "0" "clipboard-open text: 내용이 sandbox 임시 파일에"
 
-# --- clipboard-open: image entry, tensaku-edit 부재 시 명시적 non-zero ---
+# --- clipboard-open: image entry, omasnap 부재 시 명시적 non-zero ---
 reset_log
 img="$state_dir/clipboard-images/$(printf 'x' | sha256sum | awk '{print $1}').png"
 printf 'PNGBYTES' >"$img"
@@ -153,7 +153,7 @@ EOF
 PATH="$fake:$PATH" bash "$bin_src/omarchy-clipboard-open" --history-index 0 \
   >/dev/null 2>&1 && x=0 || x=$?
 [[ $x -ne 0 ]] && x=0 || x=1
-assert_eq "$x" "0" "clipboard-open image: tensaku-edit 부재 시 non-zero (조용한 실패 아님)"
+assert_eq "$x" "0" "clipboard-open image: omasnap 부재 시 non-zero (조용한 실패 아님)"
 
 # --- clipboard-open: 잘못된 index ---
 assert_exit 1 "clipboard-open malformed index: exit 1" \

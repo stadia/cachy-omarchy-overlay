@@ -22,7 +22,9 @@ fi
 
 # /usr/bin/omarchy-* 는 SPEC §45 노출 심링크다 (Task 1) — stage-upstream.sh
 # 의 helpers 배열이 소유를 선언하는 것과 같은 이름 규칙이라 여기서도 허용한다.
-allowed_regex='^/usr/share/(cachy-omarchy|licenses/cachy-omarchy-shell)/|^/usr/bin/omarchy-[a-z0-9-]+$'
+# omarchy.ttf 는 메뉴 글리프 글꼴이다 — fontconfig 가 보는 곳에 있어야 해서 이
+# 파일 하나만 자기 디렉터리로 나간다.
+allowed_regex='^/usr/share/(cachy-omarchy|licenses/cachy-omarchy-shell)/|^/usr/share/fonts/omarchy/omarchy\.ttf$|^/usr/bin/omarchy-[a-z0-9-]+$'
 for f in "${files[@]}"; do
   if [[ ! $f =~ $allowed_regex ]]; then
     printf 'FAIL: P10 unowned path %s\n' "$f"
@@ -41,7 +43,7 @@ deps=$(sed -n '/^depends=(/,/)/p' "$pkgbuild")
 # 으로 omarchy-menu-select 의 -MEncode -MJSON::PP 키바인딩 UI 경로가 실제로
 # perl 을 부른다는 것이 드러났다 — HARD 승격 대상이지 금지 대상이 아니다.
 for bad in omarchy-settings limine snapper sddm plymouth omarchy-keyring; do
-  if [[ $deps == *"$bad"* ]]; then
+  if [[ $deps == *"'$bad'"* ]]; then
     printf 'FAIL: forbidden dependency %s in %s\n' "$bad" "$deps"
     ASSERT_FAILURES=$((ASSERT_FAILURES + 1))
   fi
@@ -57,6 +59,10 @@ assert_contains "$deps" "wl-clipboard" "depends wl-clipboard (M10 clipboard watc
 assert_contains "$deps" "wtype" "depends wtype (M10 emoji/clipboard paste)"
 assert_contains "$deps" "wireplumber" "depends wireplumber (M10 wpctl mic mute)"
 assert_contains "$deps" "pipewire-pulse" "depends pipewire-pulse (M10 pactl volume)"
+# 기본 활성 keyboard-layout 위젯의 indicator.py 가 gi 를 import 한다. 스캐너는
+# import 를 못 보므로 여기서 고정한다 — 없으면 5초마다 실패하며 재시작한다.
+assert_contains "$deps" "'python-gobject'" "depends python-gobject (4.5.0 indicator.py)"
+assert_contains "$deps" "'xdg-terminal-exec'" "depends xdg-terminal-exec (터미널 실행의 구동 기계, extra)"
 assert_contains "$deps" "xdg-utils" "depends xdg-utils (M10 clipboard-open launch closure)"
 
 # M10: jq 는 hard depends 로 승격됐으므로 optdepends 에 남아 있으면 안 된다.
@@ -67,8 +73,8 @@ if [[ $optdeps == *"'jq:"* ]]; then
 fi
 # AUR class 는 depends 에 들어가면 안 된다 — pacman -U 는 리포/설치된 패키지로만
 # 의존을 해결하므로(bin/install-packages) 우리 패키지 자체가 설치 불가해진다.
-for bad in tensaku ttfx xdg-terminal-exec dropbox-cli; do
-  if [[ $deps == *"$bad"* ]]; then
+for bad in omasnap omasnap-bin owe ttfx dropbox-cli; do
+  if [[ $deps == *"'$bad'"* ]]; then
     printf 'FAIL: AUR-only dependency %s in depends\n' "$bad"
     ASSERT_FAILURES=$((ASSERT_FAILURES + 1))
   fi

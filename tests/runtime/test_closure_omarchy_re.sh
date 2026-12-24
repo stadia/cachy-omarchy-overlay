@@ -81,6 +81,19 @@ print("|".join(sorted(m.qml_omarchy_names(prose))))
 # 함수 정의는 호출이 아니다 — MenuModel.js 가 생성 스크립트 서두에 인라인
 # 정의하는 이름들이 업스트림 bin/ 에도 실재해 인벤토리를 통과한다.
 print("|".join(sorted(m.omarchy_names("omarchy-pkg-present() { local p; return 0; }"))))
+
+
+# --- 4.5.0 헬퍼에서 나온 명령 추출 결함 ----------------------------------
+def cmds(text):
+    return "|".join(sorted(m.bash_commands(text)))
+
+
+print(cmds("stty -echo  # Don't echo the key\nhyprctl eval 'x = { y }'\nrealcmd 'a | b'\n"))
+print(cmds("local audio_args=() dev\nlocal command index\nlocal v=$(realcmd)\n"))
+print(cmds("exe=${exe% (deleted)}\nv=${v%$(realcmd)}\n"))
+print(cmds("  BASH_ENV|ENV|BASH_FUNC_*%%)\n    realcmd ;;\n"))
+print(cmds("(umask 077; compgen -G x)\n"))
+print("|".join(m.sourced_names('source "${entry%/*}/omarchy-security-functions" || exit 1\nsource omarchy-shell-config\n')))
 PY
 )
 
@@ -118,5 +131,14 @@ assert_eq "$(line 18)" "" \
   "문자열 리터럴은 개행을 넘지 않는다(주석 아포스트로피 짝짓기 방지)"
 assert_eq "$(line 19)" "" \
   "bash 함수 정의는 호출이 아니다"
+
+assert_eq "$(line 20)" "hyprctl|realcmd|stty" \
+  "줄 끝 주석의 아포스트로피가 뒤따르는 명령을 가리지 않는다"
+assert_eq "$(line 21)" "realcmd" "local 선언의 변수 이름은 명령이 아니다"
+assert_eq "$(line 22)" "realcmd" "파라미터 확장 패턴 속 괄호는 명령 묶음이 아니다"
+assert_eq "$(line 23)" "realcmd" "%% 가 든 case 패턴은 명령이 아니다"
+assert_eq "$(line 24)" "" "umask·compgen 은 bash 내장이다"
+assert_eq "$(line 25)" "omarchy-security-functions|omarchy-shell-config" \
+  "경로로 source 하는 라이브러리도 알아본다"
 
 exit $((ASSERT_FAILURES > 0))

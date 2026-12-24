@@ -88,7 +88,8 @@
   `pacman -U` 는 `depends` 를 리포/이미 설치된 패키지로만 해결하므로
   (`bin/install-packages`), AUR 전용 패키지를 `depends` 에 넣으면 우리
   패키지 자체가 설치 불가해진다 — HARD 성격이라도 `optdepends` 로 내린다
-  (예: `xdg-terminal-exec`).
+  (예: `omasnap-bin`). 공식 저장소로 옮겨지면 `depends` 로 올린다
+  (`xdg-terminal-exec` 가 그렇게 바뀌었다).
 - **UNPACKAGED** — 공식 리포에도 AUR 에도 제공자가 없다. 선언할 곳이 없으므로
   아무 곳에도 선언하지 않고, 이 표에만 기록해 존재를 드러낸다(예: `asdcontrol`).
 
@@ -179,10 +180,10 @@ done
 
 v0.10.0 이 `omarchy-battery-status` 를 포함한 가시 UI 헬퍼 9개를 스테이징하면서,
 이전에 여기 적혀 있던 Power 패널 배터리 상세 행 결손은 닫혔다. weather 위젯의
-외부 요청(wttr.in IP 조회는 비저장, 패널은 Open-Meteo 예보/지오코딩도 사용)은
+외부 요청(geo.omarchy.org IP 조회는 비저장, 현재 날씨는 wttr.in, 패널은 Open-Meteo 예보/지오코딩도 사용)은
 스테이징 결손이 아니라 문서화된 표면이다(README "Weather widget"). 남은
-사용자가 체감하는 격차는 `xdg-terminal-exec`가 AUR 전용이라는 점이다.
-현재도 `optdepends`이며 fallback 어댑터는 없다(README "Known gaps").
+사용자가 체감하는 격차는 4.5.0 부터 스크린샷이 요구하는 `omasnap-bin`이
+AUR 전용이라 `depends` 로 선언하지 못한다는 점이다. `optdepends`이며 fallback 어댑터는 없다(README "Known gaps").
 
 ---
 

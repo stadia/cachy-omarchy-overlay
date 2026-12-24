@@ -209,6 +209,17 @@ assert_contains "$out_nosession" "Hyprland (uwsm-managed)" \
 [[ $nocode -ne 0 ]] && nz=0 || nz=1
 assert_eq "$nz" "0" "세션 변수 부재는 nonzero exit"
 
+# 4.5.0: 스크린샷은 AUR 의 omasnap 이 찍는다. 없으면 키를 눌러도 아무 반응이 없다.
+# 호스트에 omasnap 이 깔려 있어도 결과가 같도록 확인할 명령 이름을 바꿔 잰다.
+out=$(COO_SCREENSHOT_BIN=coo-no-such-omasnap run_doctor); code=$?
+assert_eq "$code" "0" "omasnap 부재는 실패가 아니다"
+assert_contains "$out" "WARN: omasnap missing" "omasnap 부재를 경고한다"
+assert_contains "$out" "omasnap-bin" "경고가 설치할 AUR 패키지를 알려준다"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$fake_bin/omasnap"
+chmod +x "$fake_bin/omasnap"
+out=$(run_doctor)
+assert_contains "$out" "PASS: omasnap available" "omasnap 이 있으면 PASS"
+
 # M9: 테마 런타임 점검. 부재는 §66 상 실패가 아니라 WARN, 존재는 PASS.
 # (run_doctor pins COO_OMARCHY_STATE_DIR to this sandbox path.)
 assert_contains "$out" "WARN: no theme set" "테마 부재는 명시적 WARN (실패 아님)"

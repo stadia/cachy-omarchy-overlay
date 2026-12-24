@@ -1,0 +1,62 @@
+diff --git a/bin/omarchy-language b/bin/omarchy-language
+index c8be121b6..feb1a3fe8 100755
+--- a/bin/omarchy-language
++++ b/bin/omarchy-language
+@@ -44,22 +44,35 @@ name_for() {
+ list_languages() {
+   # One tab-delimited row per language: native name, code, English name.
+   # English first, the rest sorted by English name so the picker is findable
+-  # in any language.
++  # in any language. Only languages whose locale exists are listed: this package
++  # has no locale generator.
++  local available name code english locale
++  available=$(generated_locales)
+   jq -r '
+     to_entries
+-    | map({code: .key, name: .value.name, englishName: .value.englishName})
++    | map({code: .key, name: .value.name, englishName: .value.englishName, locale: .value.locale})
+     | sort_by(if .code == "en" then "" else .englishName end)
+     | .[]
+-    | [.name, .code, .englishName] | @tsv
+-  ' "$locales_json"
++    | [.name, .code, .englishName, .locale] | @tsv
++  ' "$locales_json" | while IFS=$'\t' read -r name code english locale; do
++    if [[ $available == *" $(squash_locale "$locale") "* ]]; then
++      printf '%s\t%s\t%s\n' "$name" "$code" "$english"
++    fi
++  done
++}
++
++# locale -a normalizes punctuation away (en_US.utf8), so compare squashed.
++squash_locale() {
++  local squashed=${1//[^a-zA-Z0-9]/}
++  echo "${squashed,,}"
++}
++
++generated_locales() {
++  echo " $(locale -a 2>/dev/null | tr -cd 'a-zA-Z0-9\n' | tr '[:upper:]' '[:lower:]' | tr '\n' ' ') "
+ }
+ 
+ locale_generated() {
+-  # locale -a normalizes punctuation away (en_US.utf8), so compare squashed.
+-  local want available
+-  want=$(echo "$1" | tr -cd 'a-zA-Z0-9' | tr '[:upper:]' '[:lower:]')
+-  available=" $(locale -a 2>/dev/null | tr -cd 'a-zA-Z0-9\n' | tr '[:upper:]' '[:lower:]' | tr '\n' ' ') "
+-  [[ $available == *" $want "* ]]
++  [[ $(generated_locales) == *" $(squash_locale "$1") "* ]]
+ }
+ 
+ # The session's LANG lives with the user, beside the language choice:
+@@ -88,6 +101,12 @@ generate_locale() {
+   local code=$1 locale=$2
+   locale_generated "$locale" && return
+ 
++  if [[ ! -x $generator ]]; then
++    echo "The $locale locale is not generated on this system." >&2
++    echo "Add the line '$locale UTF-8' to $locale_gen, run 'sudo locale-gen', then try again." >&2
++    exit 1
++  fi
++
+   if (( EUID == 0 )); then
+     "$generator" "$code"
+   elif generator_is_passwordless "$code"; then

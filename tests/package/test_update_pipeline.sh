@@ -82,6 +82,9 @@ if [[ ${1:-} == ls-remote && ${2:-} == --tags ]]; then
   printf '%s\n' '1111111111111111111111111111111111111111 refs/tags/v__NEXT_VER__'
   printf '%s\n' '__NEW__ refs/tags/v__NEXT_VER__^{}'
   printf '%s\n' '3333333333333333333333333333333333333333 refs/tags/v3.9.9-rc1'
+  if [[ ${COO_FAKE_NEWER:-0} == 1 ]]; then
+    printf '%s\n' '5555555555555555555555555555555555555555 refs/tags/v999.0.0'
+  fi
   exit 0
 fi
 if [[ ${COO_FAKE_FETCH_FAIL:-0} == 1 && ${3:-} == fetch ]]; then
@@ -122,8 +125,9 @@ run_check() { env COO_REPO_ROOT="$root" COO_GIT_BIN="$fake/git" "$@" "$root/bin/
 run_update() {
   env COO_REPO_ROOT="$root" COO_GIT_BIN="$fake/git" COO_TOOL_LOG="$log" COO_MAKEPKG_BIN="$fake/makepkg" \
     COO_BSDTAR_BIN="$fake/bsdtar" COO_TEST_RUNNER="$fake/test-runner" \
-    "$@" "$root/bin/update-upstream" 2>&1
+    "$@" "$root/bin/update-upstream" ${update_args[@]+"${update_args[@]}"} 2>&1
 }
+update_args=()
 seed_build() {
   mkdir -p "$root/build"
   printf 'old shell\n' >"$root/build/$shell_old"
@@ -180,6 +184,31 @@ assert_eq "$(find "$root/build" -maxdepth 1 -name '*.pkg.tar.zst' | wc -l)" "2" 
 for readme in README.md README.ko-KR.md; do
   assert_contains "$(grep -F '`cachy-omarchy-shell` |' "$root/$readme" | head -1)" "| $next_ver-1 |" "$readme version row moves with the PKGBUILD"
 done
+
+# --- update-upstream --to: a named release instead of the newest one ---
+reset_repo
+: >"$log"
+update_args=(--to "$next_ver")
+out=$(run_update COO_FAKE_NEWER=1) && code=0 || code=$?
+assert_eq "$code" "0" "--to moves the pin to the named release"
+assert_contains "$(cat "$root/upstream.lock")" "OMARCHY_VERSION=$next_ver" "--to ignores a newer release"
+assert_contains "$(cat "$root/upstream.lock")" "OMARCHY_COMMIT=$new_commit" "--to uses the named tag's peeled commit"
+reset_repo
+update_args=(--to 888.0.0)
+out=$(run_update COO_FAKE_NEWER=1) && code=0 || code=$?
+assert_eq "$code" "1" "--to refuses a version upstream never released"
+assert_contains "$out" "v888.0.0" "the refusal names the missing tag"
+for bad in 3.9.9-rc1 v4.5 ''; do
+  update_args=(--to "$bad")
+  out=$(run_update COO_FAKE_NEWER=1) && code=0 || code=$?
+  assert_eq "$code" "1" "--to refuses '$bad' (not MAJOR.MINOR.PATCH)"
+done
+update_args=(--to)
+out=$(run_update) && code=0 || code=$?
+assert_eq "$code" "1" "--to without a version is refused"
+assert_eq "$(tracked_dirty)" "0" "a refused --to changes nothing"
+assert_eq "$(clone_head)" "$old_commit" "a refused --to leaves build/omarchy alone"
+update_args=()
 
 # --- update-upstream: every failure stage reverts everything ---
 for mode in fetch build audit test; do

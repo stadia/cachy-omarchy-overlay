@@ -70,8 +70,19 @@ run_probe() {
 assert_contains "$(run_probe up)" "brightnessctl -d stub_kbd_backlight set 60" "up 은 +10"
 assert_contains "$(run_probe down)" "brightnessctl -d stub_kbd_backlight set 40" "down 은 -10"
 assert_contains "$(run_probe cycle)" "brightnessctl -d stub_kbd_backlight set 60" "cycle 은 상한 전까지 +10"
-assert_contains "$(run_probe off)" "brightnessctl -sd stub_kbd_backlight set 0" "off 는 저장 후 0"
-assert_contains "$(run_probe restore)" "brightnessctl -rd stub_kbd_backlight" "restore 는 -r"
+# 4.5.0: brightnessctl -s/-r 대신 런타임 디렉터리에 직전 값을 남긴다. 잠금 화면이
+# off 를 두 번 불러도 저장값이 0 으로 덮이지 않아야 한다.
+export XDG_RUNTIME_DIR=$COO_TEST_SANDBOX/runtime
+mkdir -p "$XDG_RUNTIME_DIR"
+saved=$XDG_RUNTIME_DIR/omarchy-brightness-keyboard-stub_kbd_backlight
+assert_contains "$(run_probe off)" "brightnessctl -d stub_kbd_backlight set 0" "off 는 0 으로 끈다"
+assert_eq "$(cat "$saved")" "50" "off 는 직전 밝기를 저장한다"
+out=$(run_probe off)
+[[ $out == *" get"* ]] && x=1 || x=0
+assert_eq "$x" "0" "두 번째 off 는 저장값을 다시 재지 않는다"
+assert_contains "$(run_probe restore)" "brightnessctl -d stub_kbd_backlight set 50" "restore 는 저장한 밝기로 되돌린다"
+[[ -e $saved ]] && x=1 || x=0
+assert_eq "$x" "0" "restore 뒤 저장값을 지운다"
 assert_contains "$(run_probe up)" "osd -i keyboard -p 60" "OSD 는 백분율로 부른다"
 out=$(run_probe --no-osd up)
 grep -q '^osd ' <<<"$out" && x=1 || x=0

@@ -51,6 +51,9 @@ cat >"$fake/omarchy-shell" <<EOF
 echo "omarchy-shell \$*" >>"$log"
 exit 0
 EOF
+# 4.5.0: 문구는 omarchy-i18n 카탈로그에서 온다. 샌드박스 HOME 에는 언어 설정이 없어 영어다.
+ln -s "$src/bin/omarchy-i18n" "$fake/omarchy-i18n"
+export OMARCHY_PATH="$src"
 chmod +x "$fake"/*
 
 run_reminder() { PATH="$fake:$PATH" bash "$reminder" "$@"; }

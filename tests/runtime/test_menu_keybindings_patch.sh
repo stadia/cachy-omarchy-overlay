@@ -26,9 +26,7 @@ assert_contains "$src" "omarchy-menu-select" "선택 UI 는 업스트림 omarchy
 [[ $src == *"qs ipc"* ]] && q=1 || q=0
 assert_eq "$q" "0" "keybindings 스크립트는 qs ipc 를 직접 부르지 않는다"
 assert_contains "$src" "modmask" "hyprctl binds + Lua 캐시 데이터 수집을 감싼다"
-assert_contains "$src" "printf 'cachy-v1" "적응 캐시 키는 업스트림 v11 과 다르다"
-[[ $src == *"printf 'v11"* ]] && v=1 || v=0
-assert_eq "$v" "0" "업스트림 v11 캐시는 재사용하지 않는다"
+assert_contains "$src" "printf 'cachy-v2" "적응 캐시 키는 업스트림과 다르다"
 [[ $src == *"loadfile(config"* ]] && v=1 || v=0
 assert_eq "$v" "0" "Lua 샌드박스는 없다 (업스트림 pcall(dofile) 그대로)"
 
@@ -99,15 +97,22 @@ STUB
 chmod +x "$stubbin/hyprctl"
 
 cachehome="$COO_TEST_SANDBOX/cache"
-# A v11-named upstream cache with stale content must not be selected by the
-# patched key. Its hash uses exactly the pre-adaptation key material.
-old_cache_name=$( {
-  printf 'v11\n'
-  PATH="$stubbin:$PATH" hyprctl devices 2>/dev/null | grep -F 'active keymap:'
-  PATH="$stubbin:$PATH" hyprctl binds 2>/dev/null
-} | sha256sum | awk '{ print $1 }')
-mkdir -p "$cachehome/omarchy"
-printf 'STALE V11 RECORD\texec\tstale-command\n' >"$cachehome/omarchy/keybindings-$old_cache_name.records"
+# 패치 안 된 업스트림 헬퍼가 만든 캐시를 재사용하면 안 된다. 업스트림의 키 재료를
+# 여기 베끼면 핀을 옮길 때마다 낡으므로, 원본 헬퍼를 같은 환경에서 돌려 캐시 파일을
+# 만들게 하고 내용만 표식으로 바꾼다.
+run_sheet() {
+  PATH="$stubbin:$root/bin:$PATH" XDG_CACHE_HOME="$cachehome" OMARCHY_PATH="$root" \
+    bash "$1" --print 2>&1
+}
+run_sheet "$usrc/bin/omarchy-menu-keybindings" >/dev/null
+upstream_caches=("$cachehome"/omarchy/keybindings-*.records)
+[[ -f ${upstream_caches[0]} ]] && c=0 || c=1
+assert_eq "$c" "0" "대조군: 패치 안 된 헬퍼가 캐시를 남긴다"
+for f in "${upstream_caches[@]}"; do
+  [[ -f $f ]] && printf 'STALE UPSTREAM RECORD\texec\tstale-command\n' >"$f"
+done
+stale_out=$(run_sheet "$usrc/bin/omarchy-menu-keybindings")
+assert_contains "$stale_out" "STALE UPSTREAM RECORD" "대조군: 업스트림 헬퍼는 그 캐시를 다시 쓴다"
 
 # 헬퍼가 omarchy-cmd-present 를 bare name 으로 부른다 — 실제 설치에서는
 # /usr/bin/omarchy-* 심링크가 공급하지만, 추출 트리에는 설치되지 않으므로
@@ -126,8 +131,8 @@ assert_eq "$(head -1 <<<"$out")" "$(grep -m1 'Keybindings' <<<"$out")" "Keybindi
 assert_eq "$raw" "0" "description 이 있으면 날 명령 문자열을 보여주지 않는다"
 [[ $out == *"stale-old-command"* ]] && stale=1 || stale=0
 assert_eq "$stale" "0" "덮어쓰인 옛 bind 는 남지 않는다"
-[[ $out == *"STALE V11 RECORD"* ]] && stale=1 || stale=0
-assert_eq "$stale" "0" "v11 캐시 레코드는 선택되지 않는다"
+[[ $out == *"STALE UPSTREAM RECORD"* ]] && stale=1 || stale=0
+assert_eq "$stale" "0" "업스트림 캐시 레코드는 선택되지 않는다"
 assert_contains "$out" "SUPER + T" "description 없는 lua bind 가 수집된다"
 assert_contains "$out" "ghostty" "exec_cmd 인자가 표시된다"
 assert_contains "$out" "SUPER SHIFT + T" "수식키 둘(modmask 65)이 modmask+key 로 조인돼 렌더링된다"

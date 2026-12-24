@@ -104,9 +104,7 @@ verbatim	omarchy-launch-shell	upstream shell supervisor (autostart and restart)
 verbatim	omarchy-plugin-catalog	menu style.bar and session lifecycle
 verbatim	omarchy-system-lock	menu style.bar and session lifecycle
 verbatim	omarchy-apply-lock	menu style.bar and session lifecycle
-verbatim	omarchy-system-logout	menu style.bar and session lifecycle
-verbatim	omarchy-system-reboot	menu style.bar and session lifecycle
-verbatim	omarchy-system-shutdown	menu style.bar and session lifecycle
+verbatim	omarchy-system	menu style.bar and session lifecycle (4.5.0: logout, reboot, shutdown)
 verbatim	omarchy-hyprland-window-close-all	menu style.bar and session lifecycle
 verbatim	omarchy-state	menu style.bar and session lifecycle
 verbatim	omarchy-toggle-bar	menu style.bar and session lifecycle
@@ -153,3 +151,40 @@ absent	omarchy-theme-set-keyboard-f16	Tier C: /etc writes, hardware-only, dev to
 absent	omarchy-dev-theme-preview	Tier C: /etc writes, hardware-only, dev tools (compat shims live in the overlay)
 absent	omarchy-dev-benchmark-theme-switcher	Tier C: /etc writes, hardware-only, dev tools (compat shims live in the overlay)
 exec	omarchy-menu-keybindings	patched upstream helper (0003): keybindings sheet on a stock CachyOS config
+linked	omarchy-i18n	4.5.0 translations
+linked	omarchy-language	4.5.0 translations
+linked	omarchy-dock	4.5.0 workspace layouts and dock
+linked	omarchy-hyprland-workspace-layout-current	4.5.0 workspace layouts and dock
+linked	omarchy-hyprland-workspace-layout-default	4.5.0 workspace layouts and dock
+linked	omarchy-hyprland-corners	4.5.0 appearance menu
+linked	omarchy-hyprland-window-transparency	4.5.0 appearance menu
+linked	omarchy-toggle-animations	4.5.0 appearance menu
+linked	omarchy-theme-set-glass	4.5.0 appearance menu
+linked	omarchy-theme-set-fcitx5	4.5.0 theme-set hooks
+linked	omarchy-theme-set-hunk	4.5.0 theme-set hooks
+linked	omarchy-theme-bg-boot-intro	4.5.0 theme-set hooks
+linked	omarchy-sleep-disabled	4.5.0 menu guards and network panel
+linked	omarchy-network-wifi-connected	4.5.0 menu guards and network panel
+linked	omarchy-network-captive-portal	4.5.0 menu guards and network panel
+linked	omarchy-capture-screenrecording-process	4.5.0 parts split out of staged helpers
+linked	omarchy-webapp-window-class	4.5.0 parts split out of staged helpers
+linked	omarchy-security-functions	4.5.0 parts split out of staged helpers
+data	default/hypr/workspace-modes.lua	toggles seam require chain (4.5.0)
+data	default/hypr/helpers.lua	toggles seam require chain (4.5.0)
+data	default/hypr/glass.lua	required by the window-glassy and bar-glassy toggles
+data	default/hypr/toggles/window-glassy.lua	templates read through $OMARCHY_PATH
+data	default/hypr/toggles/corners-rounded.lua	templates read through $OMARCHY_PATH
+data	default/i18n/en/shell.json	translation catalog; without it the shell shows raw keys
+data	default/i18n/ko/shell.json	translation catalog
+data	default/i18n/en/cli.json	translation catalog read by omarchy-i18n
+data	default/i18n/locales.json	language registry read by the shell and omarchy-language
+data	default/i18n/plural.jq	included by omarchy-i18n
+data	default/input-methods/indicator.py	kept running by the keyboard-layout widget
+data	default/input-methods/typing_setup.py	called by omarchy-language
+data	default/omarchy/launcher.hides	read by the app library
+data	default/omarchy/shortcuts	read by the shell global shortcuts and helpers.lua
+data	default/gtk/glass.css	read by omarchy-theme-set-glass
+data	default/systemd/system-sleep/fprintd-resume	installed by omarchy-apply-lock
+data	default/systemd/system/fprintd.service.d/10-stop-timeout.conf	installed by omarchy-apply-lock
+absent	omarchy-restart-xcompose	kills the user fcitx5 and starts omarchy-fcitx5.service, which this overlay does not ship
+absent	omarchy-kernel	edits /etc/default/limine as root

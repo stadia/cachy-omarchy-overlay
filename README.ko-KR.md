@@ -19,11 +19,11 @@ SUPER + K      →  Omarchy 스타일 키바인딩 뷰어
 
 | 패키지 | 버전 | 역할 |
 |---|---|---|
-| `cachy-omarchy-shell` | 4.0.5-1 | 핀된 Omarchy Quattro 셸 런타임 (Quickshell 트리, `omarchy-settings` 제외) |
-| `cachy-omarchy-overlay` | 1.0.2-7 | CachyOS 통합 계층 (래퍼 명령, Hyprland 바인딩, 기본값) |
+| `cachy-omarchy-shell` | 4.5.0-1 | 핀된 Omarchy Quattro 셸 런타임 (Quickshell 트리, `omarchy-settings` 제외) |
+| `cachy-omarchy-overlay` | 1.0.2-8 | CachyOS 통합 계층 (래퍼 명령, Hyprland 바인딩, 기본값) |
 
-업스트림 핀은 `upstream.lock`이 관리한다 (현재 `basecamp/omarchy @ v4.0.5`,
-`94a8fbc`).
+업스트림 핀은 `upstream.lock`이 관리한다 (현재 `basecamp/omarchy @ v4.5.0`,
+`ac2690c`).
 
 오버레이의 설정·진단 명령 3개 (`/usr/bin`):
 
@@ -82,11 +82,11 @@ helper 와 런타임 의존성(`jq`, `wl-clipboard`, `wtype`, `wireplumber`,
 
 ## Weather 위젯
 
-바 weather 위젯과 패널은 **wttr.in**(IP 도시 조회·현재 날씨)과
+바 weather 위젯과 패널은 **geo.omarchy.org**(IP 도시 조회), **wttr.in**(현재 날씨),
 **Open-Meteo**(`api.open-meteo.com` 예보, `geocoding-api.open-meteo.com` 도시
 검색)에 실 외부 요청을 보낸다. 저장된 위치는 `omarchy-weather-location --set`
 만이 `~/.local/state/omarchy/settings/weather.json`(업스트림 기본 경로)에 쓴다.
-파일이 없으면 조회마다 IP 기반으로 도시를 추정하며 그 결과는 기록하지
+파일이 없으면 조회마다 geo.omarchy.org 로 IP 기반 도시를 추정하며 그 결과는 기록하지
 않는다. 위젯을 끄려면 `~/.config/omarchy/shell.json` bar layout 에서
 `omarchy.weather` 를 제거한다. 그 파일을 만들면 딥머지가 없다 — 패키지
 기본값이 통째로 무시되고, `cachy-omarchy-doctor` 가 존재 시 WARN 한다
@@ -123,7 +123,7 @@ idle → screensaver → lock → wake 체인이 패키징돼 있다: idle 타�
 `up`/`down`/`cycle`은 이 오버레이가 스테이징하지 않는 업스트림 미디어 키
 (XF86Kbd*) 바인딩 전용이다.
 
-선택: idle 스크린세이버에는 `ttfx`와 `xdg-terminal-exec`(둘 다 AUR)가 필요하고,
+선택: idle 스크린세이버에는 `ttfx`(AUR)가 필요하고,
 기본 터미널이 Alacritty·Foot·Ghostty·Kitty 중 하나여야 한다. 없으면
 스크린세이버만 뜨지 않으며 잠금은 동작한다. 다중 모니터 배치에 쓰는
 `socat`은 이미 패키지 필수 의존성이다. 이 체인이 쓰는 clamshell/toggle seam 은
@@ -140,6 +140,25 @@ idle → screensaver → lock → wake 체인이 패키징돼 있다: idle 타�
 **업그레이드:** 기존 `~/.config/cachy-omarchy/hypr/bindings.lua` 는 `--force` 없이는
 덮어쓰지 않는다. `cachy-omarchy-doctor` 가 SUPER+K 가 삭제된
 `cachy-omarchy-keybindings` 를 부른다고 알리면 `cachy-omarchy-bindings --force` 를 실행한다.
+
+**4.0.5 이하에서 바를 바꿔 쓰던 경우:** 4.5.0 은 `~/.config/omarchy/shell.json` 의
+`bar.centerAnchor` 를 무시하고 가운데 그룹 전체를 중앙에 맞추므로 시계가 정중앙에서 밀릴 수
+있다. 패키지는 사용자 파일을 고치지 않는다. 이전 모양을 유지하려면 가운데 그룹을 한 번
+나눈다(원본은 `shell.json.bak` 에 남는다):
+
+```bash
+f=~/.config/omarchy/shell.json
+cp "$f" "$f.bak" && jq '
+  .bar.centerAnchor as $a
+  | (.bar.layout.center // []) as $c
+  | ($c | map(if type == "object" then .id else . end) | index($a)) as $i
+  | if $a != null and $i != null then
+      .bar.layout.centerBegin = (.bar.layout.centerBegin // []) + $c[:$i]
+      | .bar.layout.center = [$c[$i]]
+      | .bar.layout.centerEnd = $c[$i+1:] + (.bar.layout.centerEnd // [])
+    else . end
+  | del(.bar.centerAnchor)' "$f.bak" >"$f"
+```
 
 ## 빌드와 설치
 
@@ -220,8 +239,12 @@ rollback 전체가 실패한다. 끝난 뒤에는 `omarchy-restart-shell` 로 �
 
 ## 알려진 한계
 
-`xdg-terminal-exec` 는 여전히 AUR 전용 optdepend — fallback 어댑터는 만들지
-않는다. 고아 락 복구는 비활성 상태다. 이전 공존 실험의 크래시 때문에 두
+4.5.0 부터 업스트림은 스크린샷을 `omasnap` 으로 찍는데, 이 프로그램은 AUR 에만 있다
+(`omasnap-bin`). 없으면 스크린샷 동작 전부와 클립보드 기록의 이미지 열기가 실패하며,
+fallback 은 제공하지 않는다. 없으면 `cachy-omarchy-doctor` 가 경고한다. OCR·QR·화면 녹화는 이것을 쓰지 않는다.
+메뉴에는 로케일이 이미 생성된 언어만 나온다. 로케일을 생성하는 헬퍼는
+스테이징하지 않으므로 다른 로케일은 직접 생성한다(`/etc/locale.gen`, `locale-gen`).
+고아 락 복구는 비활성 상태다. 이전 공존 실험의 크래시 때문에 두
 session-lock 헬퍼를 의도적으로 스테이징하지 않는다(`docs/RUNTIME_STARTUP.md` §22.4).
 4.0.5 가드의 라이브 검증은 [#20](https://github.com/stadia/cachy-omarchy-overlay/issues/20)에서
 진행할 예정이다. 현재 핀은 자동 테스트 근거만 있고 라이브 Wayland 인수 검증은

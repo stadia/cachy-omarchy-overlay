@@ -550,8 +550,9 @@ workspace-layouts}.lua` 를 스테이징한다(`stage-upstream.sh`) — 이 6개
 - **기존 사용자는 `cachy-omarchy-bindings --force` 전까지 옛 sweep 을 유지한다**
   (`bindings.lua` 는 사용자 라이브 설정, SPEC §6.6). 깨지지는 않지만 레이아웃
   복원은 적용되지 않는다.
-- **버전 결합.** 이 변경은 shell `4.0.4-7` 에서 들어오고 overlay 는
-  `cachy-omarchy-shell>=4.0.4-7` 를 요구한다. 그래도 어긋난 조합이 생기면
+- **버전 결합.** 이 변경은 shell `4.0.4-7` 에서 들어왔다. 4.5.0 부터는
+  `default.hypr.helpers` 도 toggles 앞에서 require 하므로(window-opaque/-glassy
+  toggle 이 전역 `o.window` 를 쓴다) overlay 는 `cachy-omarchy-shell>=4.5.0` 을 요구한다. 그래도 어긋난 조합이 생기면
   `cachy-omarchy-doctor` 가 `$OMARCHY_PATH/default/hypr/bootstrap.lua` 부재를
   FAIL 로 알린다(pcall 이 삼켜 `configerrors` 에는 아무것도 안 뜨기 때문).
 
@@ -602,7 +603,9 @@ verbatim 으로 올리지 않은 이유: 원본은 의도적으로 미스테이�
 "잠기지 않음"으로 읽혀 잠금 거부가 빠진다. 고아 락이면 재시작 뒤 재잠금까지 시도하는
 경로도 #20 검증 전이라 쓰지 않는다. kill 직후에는 죽어가는 인스턴스가 남을 수 있어
 (새로 띄우면 `already running` 으로 exit 0 → 감독자가 의도된 정지로 읽는다), 4.0.5
-원본과 마찬가지로 사라질 때까지 기다린다. (`omarchy-launch-shell`
+원본과 마찬가지로 사라질 때까지 기다린다. 4.5.0 원본은 재시작 뒤 알림 서비스가 버스 이름을 되찾는 것까지
+기다리고 `omarchy-*-invitation.service` 를 다시 띄우지만, 그것은 업데이트 훅과 초대 알림을
+위한 것이고 우리는 둘 다 배포하지 않으므로 옮기지 않았다. (`omarchy-launch-shell`
 은 #11 에서 verbatim 스테이징됐다.)
 
 **stranded-lock recovery 를 이 체인에 넣지 않은 이유.**
