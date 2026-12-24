@@ -141,6 +141,25 @@ idle → screensaver → lock → wake 체인이 패키징돼 있다: idle 타�
 덮어쓰지 않는다. `cachy-omarchy-doctor` 가 SUPER+K 가 삭제된
 `cachy-omarchy-keybindings` 를 부른다고 알리면 `cachy-omarchy-bindings --force` 를 실행한다.
 
+**4.0.5 이하에서 바를 바꿔 쓰던 경우:** 4.5.0 은 `~/.config/omarchy/shell.json` 의
+`bar.centerAnchor` 를 무시하고 가운데 그룹 전체를 중앙에 맞추므로 시계가 정중앙에서 밀릴 수
+있다. 패키지는 사용자 파일을 고치지 않는다. 이전 모양을 유지하려면 가운데 그룹을 한 번
+나눈다(원본은 `shell.json.bak` 에 남는다):
+
+```bash
+f=~/.config/omarchy/shell.json
+cp "$f" "$f.bak" && jq '
+  .bar.centerAnchor as $a
+  | (.bar.layout.center // []) as $c
+  | ($c | map(if type == "object" then .id else . end) | index($a)) as $i
+  | if $a != null and $i != null then
+      .bar.layout.centerBegin = (.bar.layout.centerBegin // []) + $c[:$i]
+      | .bar.layout.center = [$c[$i]]
+      | .bar.layout.centerEnd = $c[$i+1:] + (.bar.layout.centerEnd // [])
+    else . end
+  | del(.bar.centerAnchor)' "$f.bak" >"$f"
+```
+
 ## 빌드와 설치
 
 빌드는 핀된 업스트림 소스를 `build/omarchy` 에서 읽는다. 새로 클론했다면 한 번
@@ -223,7 +242,7 @@ rollback 전체가 실패한다. 끝난 뒤에는 `omarchy-restart-shell` 로 �
 4.5.0 부터 업스트림은 스크린샷을 `omasnap` 으로 찍는데, 이 프로그램은 AUR 에만 있다
 (`omasnap-bin`). 없으면 스크린샷 동작 전부와 클립보드 기록의 이미지 열기가 실패하며,
 fallback 은 제공하지 않는다. 없으면 `cachy-omarchy-doctor` 가 경고한다. OCR·QR·화면 녹화는 이것을 쓰지 않는다.
-메뉴의 언어 전환은 시스템이 이미 표시할 수 있는 언어로만 된다. 로케일을 생성하는 헬퍼는
+메뉴에는 로케일이 이미 생성된 언어만 나온다. 로케일을 생성하는 헬퍼는
 스테이징하지 않으므로 다른 로케일은 직접 생성한다(`/etc/locale.gen`, `locale-gen`).
 고아 락 복구는 비활성 상태다. 이전 공존 실험의 크래시 때문에 두
 session-lock 헬퍼를 의도적으로 스테이징하지 않는다(`docs/RUNTIME_STARTUP.md` §22.4).

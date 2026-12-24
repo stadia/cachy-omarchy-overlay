@@ -1,0 +1,18 @@
+diff --git a/bin/omarchy-hyprland-workspace-layout-default b/bin/omarchy-hyprland-workspace-layout-default
+index 171bdc2d9..b939cd1db 100755
+--- a/bin/omarchy-hyprland-workspace-layout-default
++++ b/bin/omarchy-hyprland-workspace-layout-default
+@@ -73,6 +73,13 @@ if ! busy=$(busy_workspace_ids); then
+   exit 1
+ fi
+ 
++# Layouts saved before 4.5.0 are plain Hyprland rules that name no mode, so those
++# workspaces would follow the new default. Same rewrite as migrations/1791698594.sh.
++for mode_file in "$MODES_DIR"/[0-9]*.lua; do
++  [[ -f $mode_file ]] || continue
++  sed -i --follow-symlinks 's/^hl\.workspace_rule({ workspace = "\([0-9]*\)", layout = "\([a-z]*\)" })$/o.workspace_mode({ workspace = "\1", mode = "\2" })/' "$mode_file"
++done
++
+ while read -r workspace; do
+   [[ -n $workspace && ! -f $MODES_DIR/$workspace.lua ]] || continue
+   current=$(omarchy-hyprland-workspace-layout-current "$workspace")

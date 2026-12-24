@@ -58,3 +58,44 @@ one line on stderr and its (partial) result is not cached; a menu that cannot be
 Upstream issue: not filed.
 
 Can remove when: upstream's sheet lists description-less binds and joins them without a description.
+
+## Helpers loaded before the toggles
+
+Patch: `0004-load-helpers-before-toggles.patch`
+
+Reason: since 4.5.0 the `window-opaque` and `window-glassy` toggles call the global `o.window`, but
+`default/hypr/toggles.lua` relies on Omarchy's own `hyprland.lua` having loaded `default.hypr.helpers`.
+Our `bindings.lua` requires only the toggles, and the user's copy of it is never overwritten on upgrade,
+so the fix has to be in the packaged module. Covered by `tests/runtime/test_toggles_seam.sh`.
+
+Upstream issue: not filed.
+
+Can remove when: upstream's `toggles.lua` loads the helpers itself.
+
+## Saved layouts converted before the default changes
+
+Patch: `0005-convert-saved-layouts-before-default-change.patch`
+
+Reason: up to 4.0.5 a workspace layout was saved as a plain `hl.workspace_rule`, which names no mode. With
+a floating default those workspaces would float too. Upstream converts the files in
+`migrations/1791698594.sh`, but this package runs no migrations. The files are only misread once a default
+is saved, so `omarchy-hyprland-workspace-layout-default` converts them just before it saves one. Covered by
+`tests/runtime/test_toggles_seam.sh`.
+
+Upstream issue: none; upstream relies on its migration.
+
+Can remove when: upgrades from 4.0.5 or older are no longer supported.
+
+## Only generated locales offered
+
+Patch: `0006-offer-only-generated-locales.patch`
+
+Reason: `omarchy-locale-generate` is not staged (`tests/data/closure-exceptions.tsv`), so choosing a
+language without a generated locale ran a missing command through `pkexec` and failed without a message.
+`omarchy-language list`, which the menu reads, now lists only languages whose locale exists, and choosing
+another one on the command line explains how to generate it. Covered by
+`tests/runtime/test_language_locales.sh`.
+
+Upstream issue: none; upstream ships the generator.
+
+Can remove when: this package stages a working `omarchy-locale-generate`.
