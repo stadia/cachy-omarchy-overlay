@@ -46,6 +46,11 @@ defaults="$REPO_ROOT/overlay/defaults/shell.json"
 
 mkdir -p "$HOME/.local/state/omarchy/toggles"
 : > "$HOME/.local/state/omarchy/toggles/bar-off"
+# 4.5.0 의 BackgroundIntro 는 컴포지터 세션의 첫 기동에서 배경이 준비될 때까지(최대
+# 10초) overlay 표면으로 화면 전체를 덮는다. 샌드박스 HOME 에는 "이미 봤다" 표식이
+# 없어 매번 첫 기동으로 보인다. 실제 재시작과 같게 이 세션의 표식을 미리 둔다.
+printf '%s\n' "${OMARCHY_SESSION_ID:-${HYPRLAND_INSTANCE_SIGNATURE:-}}" \
+  > "$HOME/.local/state/omarchy/background-intro.session-id"
 
 export COO_OMARCHY_PATH="$root"
 LAUNCH="$COO_OMARCHY_PATH/bin/omarchy-launch-shell"
@@ -59,6 +64,14 @@ stdout_log="$COO_TEST_SANDBOX/shell.stdout"
 journal_log="$COO_TEST_SANDBOX/shell.journal"
 cursor=$(journalctl --user -n 0 --show-cursor 2>/dev/null | sed -n 's/^-- cursor: //p')
 since=$(date '+%Y-%m-%d %H:%M:%S')
+
+# 모니터마다 표면들이 예약한 가장자리(px). 창이 밀려나는지는 이 값이 결정한다.
+# 사용자의 셸도 같은 화면에 바를 예약하므로 기동 전 값과 비교한다.
+read_reserved() {
+  hyprctl -j monitors 2>/dev/null |
+    jq -c '[ .[] | select(.disabled | not) | {name, reserved} ] | sort_by(.name)' 2>/dev/null
+}
+reserved_before=$(read_reserved)
 
 "$LAUNCH" > "$stdout_log" 2>&1 &
 shell_pid=$!
@@ -194,7 +207,13 @@ assert_eq "$(jq -r '(.disabledPlugins // []) | index("omarchy.menu") // "none"' 
 # 모든 창 아래에 깔리므로 창을 밀어내지 않는다 — omarchy-background 가 여기
 # 산다. level 2(top)·3(overlay) 만이 사용자 창 위로 올라오고 exclusion zone 을
 # 잡는다 — omarchy-bar 가 여기 살며, 위쪽 bar-off 가드가 그것을 화면 밖으로
-# 주차시킨다. 판정은 네임스페이스 이름이 아니라 level + 기하학으로 한다.
+# 주차시킨다. 판정은 level + 기하학으로 한다.
+#
+# 4.5.0 부터 독과 알림은 보여 줄 것이 없어도 표면을 늘 띄워 둔다. 둘 다 자리를
+# 예약하지 않고(exclusiveZone 0 / ExclusionMode.Ignore) 빈 곳의 클릭은 mask 로
+# 아래 창에 넘긴다. 그래서 이 둘만 이름으로 허용하고, 창을 밀어내지 않는다는
+# 것은 모니터의 reserved 값으로 따로 단언한다.
+allowed_layers='["omarchy-dock","omarchy-notifications"]'
 our_layers='[]'
 onscreen=""
 mons='[]'
@@ -205,9 +224,11 @@ if command -v hyprctl >/dev/null && (( alive == 0 )); then
     our_layers=$(hyprctl -j layers 2>/dev/null | jq -c --argjson pid "$qs_pid" \
       '[ to_entries[].value.levels | to_entries[] as $lv | $lv.value[]
          | select(.pid == $pid) | . + {level: ($lv.key | tonumber)} ]') || our_layers='[]'
-    onscreen=$(jq -r -n --argjson l "$our_layers" --argjson m "$mons" '
+    onscreen=$(jq -r -n --argjson l "$our_layers" --argjson m "$mons" \
+      --argjson allowed "$allowed_layers" '
       [ $l[] as $layer | $m[] as $mon
         | select($layer.level >= 2)
+        | select($layer.namespace as $n | $allowed | index($n) | not)
         | select($layer.x < ($mon.x + $mon.width / $mon.scale)
              and ($layer.x + $layer.w) > $mon.x
              and $layer.y < ($mon.y + $mon.height / $mon.scale)
@@ -243,7 +264,15 @@ if command -v hyprctl >/dev/null && (( alive == 0 )); then
     sleep 0.25
     read_our_layers
   done
-  assert_eq "$onscreen" "" "우리 셸의 top/overlay 표면이 러너의 창을 밀어내지 않는다"
+  assert_eq "$onscreen" "" "독·알림 말고는 우리 셸의 top/overlay 표면이 화면 안에 없다"
+  assert_contains "$reserved_before" '"reserved":[' "(c) 기동 전 모니터 예약 영역을 읽었다"
+  # 도중에 모니터가 바뀌면(KVM 전환·핫플러그) 기동 전 값은 다른 화면의 것이다.
+  reserved_after=$(read_reserved)
+  if [[ $(jq -c 'map(.name)' <<<"$reserved_after") == "$(jq -c 'map(.name)' <<<"$reserved_before")" ]]; then
+    assert_eq "$reserved_after" "$reserved_before" "우리 셸이 러너의 창을 밀어내지 않는다 (예약 영역 그대로)"
+  else
+    printf 'note: 도중에 모니터 구성이 바뀌어 예약 영역을 비교하지 않았다 (%s → %s)\n' "$reserved_before" "$reserved_after"
+  fi
 
   # 반대 방향 증거: 배경 레이어는 실제로 그려져야 한다. 억제를 걷어낸 뒤
   # omarchy.background 가 살아 있다는 것이 원칙 0 이 먹혔다는 관측이다.
