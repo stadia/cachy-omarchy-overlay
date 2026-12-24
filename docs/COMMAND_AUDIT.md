@@ -247,7 +247,7 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-cmd-browser-handoff` | SAFE | package | 4.0.5. launch-browser/launch-webapp 가 부른다. 실행 중 크로미움 계열의 SingletonSocket 으로 URL 을 넘기고 실패하면 비정상 종료 → 호출자가 새로 띄운다. socat 부재도 같은 fallback. 새 omarchy-* 의존 0 |
 | `omarchy-cmd-default-browser` | SAFE | package | 4.0.5. launch-browser/launch-webapp/default-browser/remove-browser 가 부른다. mimeapps.list 를 읽어 기본 브라우저 desktop ID 출력, 없으면 xdg-settings/xdg-mime. 새 omarchy-* 의존 0 |
 | `omarchy-cmd-editor-mimetypes` | SAFE | package | 4.6.2 verbatim stage. 기본 편집기 MIME 연결 |
-| `omarchy-cmd-missing` | SAFE | package | 0.11.0. `command -v` 부재 가드(cmd-present 의 반대). 화면보호기 런처 첫 줄의 ttfx 가드가 부른다 — 없으면 127 로 끝나 bash `if` 가 거짓으로 읽고 가드를 통과해 버린다(fail-safe 붕괴) |
+| `omarchy-cmd-missing` | SAFE | package | 0.11.0. `command -v` 부재 가드(cmd-present 의 반대). 헬퍼들의 `if omarchy-cmd-missing X` 가드가 부른다 — 없으면 127 로 끝나 bash `if` 가 거짓으로 읽고 가드를 통과해 버린다(fail-safe 붕괴) |
 | `omarchy-cmd-present` | SAFE | package | `command -v` 루프뿐인 가드. 여러 helper 와 메뉴 `when` 이 부른다 |
 | `omarchy-cmd-terminal-cwd` | SAFE | package | 4.6.2 verbatim stage. 활성 터미널의 작업 디렉터리 |
 | `omarchy-default-browser` | SAFE | package | 0.8.0 기본 앱. xdg-settings default-web-browser. omarchy-* 의존 0 |
@@ -584,7 +584,7 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-menu-herdr-keybindings` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
 | `omarchy-menu-keybindings` | ADAPTED | package | 패치 0003. SUPER+K 와 메뉴 Learn > Keybindings 행이 같은 패치된 업스트림 헬퍼(0003)를 부른다 |
 | `omarchy-menu-plugin` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
-| `omarchy-menu-region-formats` | DISABLED | disable | 4.6.2: 리전 변경은 Omarchy 채널·저장소를 갈아 끼운다(읽기 전용 region 판별만 올린다) |
+| `omarchy-menu-region-formats` | DISABLED | disable | 4.6.2: 날짜·숫자 형식(LC_*)을 고른다. 목록이 생성되지 않은 로케일까지 보여 주는데 로케일을 만드는 헬퍼(`omarchy-locale-generate`)를 올리지 않아 대부분 실패한다 — 올리려면 패치 0006 같은 거르기가 먼저다. 메뉴 Setup > Region > Formats 행에는 when 가드가 없어 그대로 보이고, 눌러도 아무 일도 하지 않는다 |
 | `omarchy-menu-share` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
 | `omarchy-menu-timezone` | SAFE | package | 0.8.0 verbatim stage. timedatectl + menu-select + 대화형 sudo set-timezone |
 | `omarchy-menu-tmux-keybindings` | SAFE | package | 0.8.0 verbatim stage. tmux(opt) 바인딩 검색. config/tmux 폴백 미출시지만 exit 1 로 degrade |

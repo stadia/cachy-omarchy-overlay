@@ -15,7 +15,7 @@ SUPER + K      →  Omarchy 스타일 키바인딩 뷰어
 
 ## 구성 요소
 
-두 개의 Arch 패키지를 만든다.
+세 개의 Arch 패키지를 만든다.
 
 | 패키지 | 버전 | 역할 |
 |---|---|---|
@@ -41,7 +41,7 @@ SUPER + K      →  Omarchy 스타일 키바인딩 뷰어
 
 ## 세션 요구사항
 
-로그인할 때 **Hyprland (uwsm-managed)** 를 선택해야 한다. 두 패키지는 공식
+로그인할 때 **Hyprland (uwsm-managed)** 를 선택해야 한다. 셸·오버레이 패키지는 공식
 `omarchy` 패키지와 같은 `/usr/bin/omarchy-*` 이름을 소유하므로 서로 충돌한다.
 
 ## 테마
@@ -263,6 +263,9 @@ rollback 전체가 실패한다. 스크린세이버는 설치돼 있을 때만 �
 fallback 은 제공하지 않는다. 없으면 `cachy-omarchy-doctor` 가 경고한다. OCR·QR·화면 녹화는 이것을 쓰지 않는다.
 메뉴에는 로케일이 이미 생성된 언어만 나온다. 로케일을 생성하는 헬퍼는
 스테이징하지 않으므로 다른 로케일은 직접 생성한다(`/etc/locale.gen`, `locale-gen`).
+지역 형식 선택기도 스테이징하지 않아 `Setup > Region > Formats` 는 눌러도 아무 일도 하지 않는다.
+업스트림 기본 dock 은 `folio`·`omacalc`·`omawrite`·`cliamp`·Game Vibes·코딩 에이전트도 고정하는데, 이 패키지에는
+들어 있지 않다. 설치되지 않은 앱은 dock 에 나오지 않는다.
 셸이 화면을 잠근 채 죽으면 새로 뜬 셸이 잠금을 이어받아 잠금 화면을 다시 띄운다
 (`docs/RUNTIME_STARTUP.md` §26). 현재 핀은 자동 테스트 근거만 있고 전체 라이브 Wayland
 인수 검증은 아직이다(`UPSTREAM.md` 참고). 릴리스 이력은 git 태그

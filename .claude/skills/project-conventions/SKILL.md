@@ -39,7 +39,7 @@ user-invocable: false
   `tests/runtime/test_installed_tree.sh`가 양방향으로 검사한다. `uwsm-app`은 shim이 아니라
   uwsm 패키지(`cachy-omarchy-shell` hard depends) 소유다.
 - 셸 기동은 Hyprland `hyprland.start` autostart (`overlay/hypr/bindings.lua`). systemd 유저 유닛은 없다.
-- 두 패키지 산출물: `cachy-omarchy-shell-*.pkg.tar.zst`, `cachy-omarchy-overlay-*.pkg.tar.zst`
+- 세 패키지 산출물: `cachy-omarchy-shell-*.pkg.tar.zst`, `cachy-omarchy-overlay-*.pkg.tar.zst`, `cachy-omarchy-screensaver-*.pkg.tar.zst`
   (`build/`). `lib/runtime.sh`의 `coo_extract_pkg`/`coo_extract_overlay`가 이 아티팩트를 임시
   디렉터리에 추출해 "설치된 것처럼" 배치하는 헬퍼다 — 어느 쪽도 `sudo`/`pacman -U`를 쓰지 않는다.
   `coo_extract_overlay`는 dest를 먼저 `rm -rf`로 비우므로, 슬래시 없는 값이나

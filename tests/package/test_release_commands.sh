@@ -281,6 +281,8 @@ out=$(COO_FAKE_Q_SHELL=4.0.10-1 COO_FAKE_Q_OVERLAY=0.3.0-1 COO_FAKE_Q_SS=1.3.1-1
 assert_eq "$code:$(cat "$paclog")" "0:-U $rb/cachy-omarchy-shell-4.0.9-1-any.pkg.tar.zst $rb/cachy-omarchy-overlay-0.2.0-1-any.pkg.tar.zst $rb/cachy-omarchy-screensaver-1.3.0-1-x86_64.pkg.tar.zst" \
   "rollback takes an older screensaver too"
 rm "$rb"/cachy-omarchy-screensaver-*
+out=$(COO_FAKE_Q_SHELL=4.0.10-1 COO_FAKE_Q_OVERLAY=0.3.0-1 COO_FAKE_Q_SS=1.3.1-1 run_rollback) || true
+assert_contains "$out" "note: no older cachy-omarchy-screensaver in build/" "rollback names the screensaver it keeps"
 
 # vercmp 가 없거나 실패하면 "더 낮은 버전 없음" 으로 뭉개지 말고 크게 실패한다.
 reset_logs; code=0

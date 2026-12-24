@@ -574,24 +574,90 @@ PROCESS_CALLS = {"subprocess.run", "subprocess.Popen", "subprocess.check_output"
                  "subprocess.check_call", "subprocess.call", "run_cmd"}
 
 
-def python_commands(source):
-    """External commands of a Python helper: argv[0] of each process call.
+# Process calls whose program is only known at run time, read by a person:
+# (helper, argv expression) -> what it runs. A new one fails the audit as
+# UNRESOLVED_ARGV; one that is gone fails as STALE_ARGV_REVIEW.
+PYTHON_ARGV_REVIEWED = {
+    ("omarchy-bluetooth", "[power_bin(), 'on']"):
+        "omarchy-bluetooth-power, staged",
+    ("omarchy-bluetooth", "[power_bin(), target]"):
+        "omarchy-bluetooth-power, staged",
+}
+
+
+def _argv_heads(node, lists, params):
+    """argv[0] literals of one process call, or None when it cannot be read.
+
+    `params`: names that are parameters of the enclosing function. A call such
+    as `subprocess.run(args)` inside `def run_cmd(args)` is the wrapper itself;
+    its callers are the ones that name a command.
+    """
+    if isinstance(node, ast.List) and node.elts:
+        head = node.elts[0]
+        if isinstance(head, ast.Constant) and isinstance(head.value, str):
+            return {head.value.split("/")[-1]}
+        # `[omarchy_bin("omarchy-x")]`: omarchy_names() harvests the literal.
+        if (isinstance(head, ast.Call) and head.args
+                and isinstance(head.args[0], ast.Constant)
+                and OMARCHY_RE.fullmatch(str(head.args[0].value))):
+            return set()
+        return None
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return _argv_heads(node.left, lists, params)
+    if isinstance(node, ast.Name):
+        if node.id in params:
+            return set()
+        if node.id in lists:
+            heads = [_argv_heads(v, {}, params) for v in lists[node.id]]
+            return None if None in heads else set().union(*heads)
+    return None
+
+
+def python_scan(source):
+    """(external commands, unreadable argvs) of a Python helper's process calls.
 
     Reading Python as bash reports every identifier as a command. A syntax
-    error is raised, not swallowed: an unread helper is an unaudited one.
+    error is raised, not swallowed: an unread helper is an unaudited one. For
+    the same reason an argv[0] that is not a literal is returned as
+    unreadable instead of being skipped.
     """
-    found = set()
-    for node in ast.walk(ast.parse(source)):
-        if not isinstance(node, ast.Call) or not node.args:
+    tree = ast.parse(source)
+    found, unresolved = set(), set()
+
+    def visit(node, lists, params):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            a = node.args
+            params = params | {x.arg for x in a.posonlyargs + a.args + a.kwonlyargs}
+            params |= {x.arg for x in (a.vararg, a.kwarg) if x}
+            lists = {**lists, **_assigned(node)}
+        if isinstance(node, ast.Call) and ast.unparse(node.func) in PROCESS_CALLS:
+            argv = node.args[0] if node.args else next(
+                (k.value for k in node.keywords if k.arg == "args"), None)
+            heads = None if argv is None else _argv_heads(argv, lists, params)
+            if heads is None:
+                unresolved.add(ast.unparse(argv if argv is not None else node))
+            else:
+                found.update(heads)
+        for child in ast.iter_child_nodes(node):
+            visit(child, lists, params)
+
+    visit(tree, _assigned(tree), set())
+    return found, unresolved
+
+
+def _assigned(scope):
+    """name -> values assigned to it in this scope, nested functions excluded."""
+    out, stack = {}, list(ast.iter_child_nodes(scope))
+    while stack:
+        n = stack.pop()
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
             continue
-        if ast.unparse(node.func) not in PROCESS_CALLS:
-            continue
-        argv = node.args[0]
-        if isinstance(argv, ast.List) and argv.elts:
-            head = argv.elts[0]
-            if isinstance(head, ast.Constant) and isinstance(head.value, str):
-                found.add(head.value.split("/")[-1])
-    return found
+        if isinstance(n, ast.Assign):
+            for t in n.targets:
+                if isinstance(t, ast.Name):
+                    out.setdefault(t.id, []).append(n.value)
+        stack.extend(ast.iter_child_nodes(n))
+    return out
 
 
 def bash_commands(text):
@@ -1073,6 +1139,7 @@ def main():
         return c == "omarchy" or c.startswith("omarchy-")
 
     external = {c for c in qml_seed if not is_omarchy_name(c)}
+    unresolved_argvs = set()
     while queue:
         name = queue.pop()
         if name in seen:
@@ -1129,7 +1196,9 @@ def main():
         raw = path.read_text(errors="replace")
         first = raw.split("\n", 1)[0]
         if first.startswith("#!") and "python" in first:
-            for c in python_commands(raw):
+            commands, unresolved = python_scan(raw)
+            unresolved_argvs |= {(name, expr) for expr in unresolved}
+            for c in commands:
                 if is_omarchy_name(c):
                     queue.append(c)
                 else:
@@ -1202,6 +1271,12 @@ def main():
                 violations.append(f"MISSING_OPT_DEP {package}")
             if package in depends:
                 violations.append(f"AUR_IN_DEPENDS {package}")
+
+    for helper, expr in sorted(unresolved_argvs - PYTHON_ARGV_REVIEWED.keys()):
+        violations.append(f"UNRESOLVED_ARGV {helper}: {expr}")
+    for helper, expr in sorted(PYTHON_ARGV_REVIEWED.keys() - unresolved_argvs):
+        if helper in seen:
+            violations.append(f"STALE_ARGV_REVIEW {helper}: {expr}")
 
     for name in sorted(unstaged):
         if name not in exceptions:

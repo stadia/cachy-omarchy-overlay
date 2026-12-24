@@ -71,7 +71,11 @@ done
 # older shell does not need it, so a system without it is not an error.
 if "${query_cmd[@]}" -Q cachy-omarchy-screensaver >/dev/null 2>&1; then
   artifact=$(previous_artifact cachy-omarchy-screensaver x86_64)
-  [[ -z $artifact ]] || targets+=("$artifact")
+  if [[ -n $artifact ]]; then
+    targets+=("$artifact")
+  else
+    printf 'note: no older cachy-omarchy-screensaver in build/; keeping the installed version\n'
+  fi
 fi
 (( ${#targets[@]} )) || fail 'nothing older in build/ to roll back to'
 

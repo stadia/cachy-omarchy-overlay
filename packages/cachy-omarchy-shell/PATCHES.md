@@ -133,3 +133,17 @@ recovery is reported in the journal. The guard also knows swaylock, gtklock and 
 Upstream issue: not filed.
 
 Can remove when: a refused lock no longer kills Quickshell and the shell notices when another client takes its lock.
+
+## Default browser without the bundled extensions
+
+Patch: `0010-set-browser-without-bundled-extensions.patch`
+
+Reason: since 4.6 `omarchy-default-browser` calls `omarchy-install-browser-extensions` for an installed
+Chromium-based browser before it sets it. That helper is not staged (it writes a root-owned Chrome policy and
+the browser's flags file), so choosing Chromium, Brave or Edge exited 1 and Chrome opened an install terminal,
+both without changing the default. The patch skips that step when the helper is missing, as in 4.5.0. Runtime
+evidence: `tests/runtime/test_default_browser.sh`.
+
+Upstream issue: not filed.
+
+Can remove when: the extension helper is staged, or upstream sets the browser without it.

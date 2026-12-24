@@ -59,7 +59,7 @@ omarchy-agent-make	4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 �
 omarchy-install-ai-cli	4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 관리. 에이전트 설치 체인(패키지·root)을 올리지 않는 경계와 같다	never
 omarchy-models	4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 관리. 에이전트 설치 체인(패키지·root)을 올리지 않는 경계와 같다	never
 omarchy-models-launchers	4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 관리. 에이전트 설치 체인(패키지·root)을 올리지 않는 경계와 같다	never
-omarchy-install-browser-extensions	4.6.2: 패키지 설치·삭제는 CachyOS 의 pacman/paru 가 소유한다	never
+omarchy-install-browser-extensions	4.6.2: 번들 확장을 심으려고 root 소유 Chrome 정책(/etc/opt/chrome)과 사용자의 브라우저 플래그 파일을 고친다. 패치 0010 이 omarchy-default-browser 에서 이 헬퍼가 없으면 그 단계를 건너뛰게 한다	never
 omarchy-boot-backend	4.6.2: 부트로더·스냅샷·초기 프로비저닝은 Omarchy 설치본 전제이며 CachyOS 부팅 구성을 바꾸지 않는다	never
 omarchy-snapshot	4.6.2: 부트로더·스냅샷·초기 프로비저닝은 Omarchy 설치본 전제이며 CachyOS 부팅 구성을 바꾸지 않는다	never
 omarchy-provision-owner	4.6.2: 부트로더·스냅샷·초기 프로비저닝은 Omarchy 설치본 전제이며 CachyOS 부팅 구성을 바꾸지 않는다	never

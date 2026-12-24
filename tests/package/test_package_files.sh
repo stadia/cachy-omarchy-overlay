@@ -78,6 +78,18 @@ assert_contains "$polkit_qml" "function cancelForSessionLock()" "staged polkit l
 lock_qml=$(cat "$root/shell/plugins/lock/Service.qml")
 assert_contains "$lock_qml" "cancelPolkitForSessionLock()" "staged lock invokes polkit cancellation"
 
+# 4.6 기본 dock 의 Browser·Terminal 고정 자리.
+apps=$stage/usr/share/applications
+for f in omarchy-browser omarchy-terminal; do
+  assert_contains "$(cat "$root/config/omarchy/shell.json")" "\"$f\"" "the default dock pins $f"
+  assert_file_exists "$apps/$f.desktop" "dock entry $f"
+  assert_file_exists "$stage/usr/share/icons/hicolor/512x512/apps/$(sed -n 's/^Icon=//p' "$apps/$f.desktop").png" "dock icon $f"
+  helper=$(sed -n 's/^Exec=\([^ ]*\).*/\1/p' "$apps/$f.desktop")
+  [[ -L $stage/usr/bin/$helper ]] && x=yes || x=no
+  assert_eq "$x" "yes" "$f runs a staged command"
+done
+assert_eq "$(grep -l '^MimeType=' "$apps"/*.desktop)" "" "dock entries claim no URL handler"
+
 # Must not stage excluded trees. themes/ 는 M9 부터 스테이징 대상이다 —
 # colors.toml 과 default/themed/*.tpl 이 같이 진화하는 한 쌍이라 셸과 같은
 # 핀 커밋에서 함께 간다 (M9 설계 문서). 테마 스테이징의 정합성은

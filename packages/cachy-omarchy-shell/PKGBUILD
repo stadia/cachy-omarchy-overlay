@@ -117,6 +117,7 @@ _patches=(
   '0006-offer-only-generated-locales.patch'
   '0007-leave-foreign-locks-and-retry-lock-warning.patch'
   '0009-recover-stranded-lock-without-open-takeover.patch'
+  '0010-set-browser-without-bundled-extensions.patch'
 )
 
 if [[ -n ${COO_OMARCHY_GIT:-} ]]; then
@@ -133,7 +134,8 @@ sha256sums=('SKIP'
             'ec91f5a4569f787a0591153ce204fac8bf32ae806b0f6b180d0c9dcc05ccbbfa'
             'eecdaeb3b180915c61b745114bd12b18b60c4a37627c4c6d0a2f56b59f326546'
             '4add575bb6b0afc08366037d198db82298831cdd0feb6fc60e0ff7796f27fece'
-            '1c751230268497cb1749591b0f0d3eff2bd77be7ab138e1490166a38a866fde2')
+            '1c751230268497cb1749591b0f0d3eff2bd77be7ab138e1490166a38a866fde2'
+            'd0a04744ba8273c22ed43b5e2a6f7f6f0d16d1000107e8d56be4d76e872f4dbb')
 
 prepare() {
   local patch

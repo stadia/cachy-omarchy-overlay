@@ -42,6 +42,17 @@ cp -a "$src/themes" "$dest/usr/share/cachy-omarchy/upstream/"
 cp -a "$src/icons" "$dest/usr/share/cachy-omarchy/upstream/"
 install -D -m644 "$src/applications/omarchy-launch-editor.desktop" \
   "$dest/usr/share/cachy-omarchy/upstream/applications/omarchy-launch-editor.desktop"
+# 4.6: 기본 dock 이 고정하는 Browser·Terminal 항목. 없으면 dock 이 두 자리를 조용히
+# 비운다. 나머지 고정 앱은 리포에 없거나 올리지 않는 omarchy-agent 다. MimeType 은
+# 뺀다: 링크를 이 항목으로 돌리는 hyprland-mimeapps.list 를 싣지 않으므로, 남기면
+# 기본 브라우저를 정하지 않은 시스템에서 http 처리기 후보로만 끼어든다.
+install -d "$dest/usr/share/applications"
+for f in omarchy-browser omarchy-terminal; do
+  sed '/^MimeType=/d' "$src/applications/$f.desktop" >"$dest/usr/share/applications/$f.desktop"
+  chmod 644 "$dest/usr/share/applications/$f.desktop"
+  install -D -m644 "$src/applications/icons/$f.png" \
+    "$dest/usr/share/icons/hicolor/512x512/apps/$f.png"
+done
 cp -a "$src/default/themed" "$dest/usr/share/cachy-omarchy/upstream/default/"
 # 스피커 튜닝 템플릿. omarchy-audio-tuning on 이 $OMARCHY_PATH/default/audio 와
 # default/systemd/user/omarchy-speaker-tuning.service 를 읽는다. 패키지는
@@ -344,9 +355,8 @@ helpers=(
   omarchy-git-url-check
   omarchy-theme-extras
   # Session lifecycle: 가드와 프로브.
-  # omarchy-cmd-missing: 화면보호기 런처(idle→screensaver 체인의 별도 스크립트)
-  #   첫 줄의 ttfx 가드. 없으면 127 로 끝나 bash if 가 거짓으로 읽고 가드를
-  #   통과해 버린다(fail-safe 붕괴).
+  # omarchy-cmd-missing: 헬퍼들이 `if omarchy-cmd-missing X` 가드로 쓴다. 없으면 127 로
+  #   끝나 bash if 가 거짓으로 읽고 가드를 통과해 버린다(fail-safe 붕괴).
   # hw-laptop-closed / hw-external-monitors / hw-clamshell: 뚜껑+외부모니터
   #   판정 체인. 전부 /proc·/sys 읽기뿐인 순수 프로브로 외부 의존이 없다.
   omarchy-cmd-missing

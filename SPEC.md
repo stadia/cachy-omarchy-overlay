@@ -546,7 +546,7 @@ cachy-omarchy-overlay 0.1.0-1
 
 ---
 
-# 8. Why Two Packages
+# 8. Why Separate Packages
 
 A single package would mix two independent concerns:
 
@@ -566,6 +566,10 @@ changes whenever Omarchy changes
 cachy-omarchy-overlay
     ↑
 changes whenever our integration changes
+
+cachy-omarchy-screensaver
+    ↑
+compiled program with its own upstream version
 ```
 
 Benefits:
@@ -1615,7 +1619,7 @@ keybinding invocation
 It should also report installed package versions:
 
 ```text
-Upstream Omarchy runtime: 4.5.0-7
+Upstream Omarchy runtime: 4.6.2-1
 Overlay integration:      1.0.2-11
 ```
 
@@ -2263,7 +2267,7 @@ CachyOS
     +
 normal existing desktop setup
     +
-two controlled Arch packages
+three controlled Arch packages
 ```
 
 provides the desired Quattro UX:

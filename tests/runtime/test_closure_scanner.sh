@@ -15,16 +15,51 @@ import subprocess
 CONTROLS = ["brightness", "gamma"]
 
 
+def run_cmd(args, **kw):
+    return subprocess.run(args, **kw)
+
+
 def main(mode, args):
     subprocess.run(["nmcli", "radio"])
     run_cmd(["bluetoothctl", *args])
-    subprocess.Popen(["iw", "dev"])
+    subprocess.Popen(args=["iw", "dev"])
     bt_cmd(["list"])
     run_cmd([omarchy_bin("omarchy-network-band")])
+    cmd = ["rfkill", "list"]
+    run_cmd(cmd + args)
+    tool = find(mode)
+    run_cmd([tool, "x"])
+    run_cmd(build(mode))
 PY
 out=$(python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import closure_check as c
-print(" ".join(sorted(c.python_commands(open(sys.argv[2]).read()))))' "$REPO_ROOT/tests/runtime" "$fixture" 2>&1)
-assert_eq "$out" "bluetoothctl iw nmcli" "only commands passed to a process call are collected"
+found, unresolved = c.python_scan(open(sys.argv[2]).read())
+print(" ".join(sorted(found)), "|", "; ".join(sorted(unresolved)))' "$REPO_ROOT/tests/runtime" "$fixture" 2>&1)
+assert_eq "$out" "bluetoothctl iw nmcli rfkill | [tool, 'x']; build(mode)" \
+  "commands of process calls are collected, unreadable ones reported"
+
+# The whole scanner on a one-helper tree: what python_scan finds must reach the
+# verdict. The other tests stay green if main() drops it.
+tree=$COO_TEST_SANDBOX/tree repo=$COO_TEST_SANDBOX/repo
+mkdir -p "$tree/usr/share/cachy-omarchy/upstream/bin" "$repo"/{overlay/defaults,overlay/hypr,docs,packages/cachy-omarchy-shell}
+cat >"$tree/usr/share/cachy-omarchy/upstream/bin/omarchy-fixture" <<'PY'
+#!/usr/bin/python3
+import subprocess
+subprocess.run(["coo-no-such-tool"])
+subprocess.run([tool, "x"])
+subprocess.run([omarchy_bin("omarchy-fixture-missing")])
+PY
+echo '{}' >"$repo/overlay/defaults/shell.json"
+echo 'exec("omarchy-fixture")' >"$repo/overlay/hypr/bindings.lua"
+: >"$repo/docs/COMMAND_AUDIT.md"
+printf 'pkgname=cachy-omarchy-shell\ndepends=()\noptdepends=()\n' >"$repo/packages/cachy-omarchy-shell/PKGBUILD"
+: >"$COO_TEST_SANDBOX/empty.tsv"
+printf 'omarchy-fixture\nomarchy-fixture-missing\n' >"$COO_TEST_SANDBOX/helpers.txt"
+out=$(python3 "$REPO_ROOT/tests/runtime/closure_check.py" --tree "$tree" --repo "$repo" \
+  --map "$COO_TEST_SANDBOX/empty.tsv" --exceptions "$COO_TEST_SANDBOX/empty.tsv" \
+  --upstream-helpers "$COO_TEST_SANDBOX/helpers.txt" 2>/dev/null)
+assert_eq "$?:$out" "1:UNMAPPED_COMMAND coo-no-such-tool
+UNRESOLVED_ARGV omarchy-fixture: [tool, 'x']
+UNSTAGED_REACHABLE omarchy-fixture-missing" "the verdict covers a Python helper"
 
 scan() {
   python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import closure_check as c

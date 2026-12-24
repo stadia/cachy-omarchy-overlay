@@ -16,7 +16,7 @@ SUPER + K      →  Omarchy-style keybinding viewer
 
 ## Components
 
-Two Arch packages are produced.
+Three Arch packages are produced.
 
 | Package | Version | Role |
 |---|---|---|
@@ -42,7 +42,7 @@ The former `cachy-omarchy-shell` and `cachy-omarchy-launcher` commands have been
 
 ## Session requirement
 
-Choose **Hyprland (uwsm-managed)** at login. The packages conflict with the official
+Choose **Hyprland (uwsm-managed)** at login. The shell and overlay packages conflict with the official
 `omarchy` package because both own `/usr/bin/omarchy-*` names.
 
 ## Themes
@@ -265,6 +265,9 @@ clipboard history, fails; no fallback is shipped.
 `cachy-omarchy-doctor` warns when it is missing. OCR, QR and screen recording do not use it.
 The menu lists only languages whose locale is already generated: generate other
 locales yourself (`/etc/locale.gen`, `locale-gen`), since the helper that does it is not staged.
+The region format picker is not staged either, so `Setup > Region > Formats` does nothing.
+Upstream's default dock also pins `folio`, `omacalc`, `omawrite`, `cliamp`, Game Vibes and the
+coding agent; this package does not ship them, and an app that is not installed is left out of the dock.
 If the shell dies while the session is locked, the next shell takes the lock over and shows
 the lock screen again (`docs/RUNTIME_STARTUP.md` §26). The current pin has automated test
 evidence, but no full live Wayland acceptance run yet

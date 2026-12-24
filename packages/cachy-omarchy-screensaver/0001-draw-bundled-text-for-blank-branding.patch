@@ -1,0 +1,13 @@
+diff --git a/src/options.rs b/src/options.rs
+index 6c52042..611eb42 100644
+--- a/src/options.rs
++++ b/src/options.rs
+@@ -137,7 +137,7 @@ pub fn load_input(options: &Options) -> Result<String> {
+     if let Some(home) = env::var_os("HOME") {
+         let path = PathBuf::from(home).join(".config/omarchy/branding/screensaver.txt");
+         if let Ok(value) = fs::read_to_string(path)
+-            && !value.is_empty()
++            && !value.trim().is_empty()
+         {
+             return Ok(value);
+         }
