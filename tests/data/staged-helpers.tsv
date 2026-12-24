@@ -188,3 +188,6 @@ data	default/systemd/system-sleep/fprintd-resume	installed by omarchy-apply-lock
 data	default/systemd/system/fprintd.service.d/10-stop-timeout.conf	installed by omarchy-apply-lock
 absent	omarchy-restart-xcompose	kills the user fcitx5 and starts omarchy-fcitx5.service, which this overlay does not ship
 absent	omarchy-kernel	edits /etc/default/limine as root
+linked	omarchy-system-sleep-monitor	run by omarchy-sleep-lock.service
+linked	omarchy-system-sleep-lock	run by omarchy-system-sleep-monitor
+linked	omarchy-hw-recover-internal-monitor	run by omarchy-recover-internal-monitor.service

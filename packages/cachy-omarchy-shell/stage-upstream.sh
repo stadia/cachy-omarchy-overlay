@@ -41,10 +41,23 @@ cp -a "$src/default/themed" "$dest/usr/share/cachy-omarchy/upstream/default/"
 # 스피커 튜닝 템플릿. omarchy-audio-tuning on 이 $OMARCHY_PATH/default/audio 와
 # default/systemd/user/omarchy-speaker-tuning.service 를 읽는다. 패키지는
 # 사용자 ~/.config/pipewire 나 systemd --user 유닛을 만들지 않는다 — 헬퍼가
-# 사용자가 on 을 실행할 때만 복사한다. crash-watch 등 다른 unit 은 올리지 않는다.
+# 사용자가 on 을 실행할 때만 복사한다. 패키지가 켜는 유닛은 아래 블록에 따로 있다.
 cp -a "$src/default/audio" "$dest/usr/share/cachy-omarchy/upstream/default/"
 install -D -m644 "$src/default/systemd/user/omarchy-speaker-tuning.service" \
   "$dest/usr/share/cachy-omarchy/upstream/default/systemd/user/omarchy-speaker-tuning.service"
+# 기본으로 켜는 사용자 유닛 (SPEC §17 "User units" 의 닫힌 목록). 화면에 연결하지 않는
+# 세션 감시라 셸과 달리 유닛으로 돌린다. 업스트림은 첫 실행 때 systemctl enable 하지만
+# 우리는 사용자 홈에 쓰지 않으므로, 유닛의 WantedBy= 와 같은 링크를 패키지가 싣는다.
+# 끄려면 사용자가 systemctl --user mask 한다.
+for unit in omarchy-sleep-lock omarchy-recover-internal-monitor; do
+  install -D -m644 "$src/default/systemd/user/$unit.service" \
+    "$dest/usr/lib/systemd/user/$unit.service"
+  target=$(sed -n 's/^WantedBy=//p' "$src/default/systemd/user/$unit.service")
+  [[ $target =~ ^[a-z-]+\.target$ ]] \
+    || { printf 'error: unexpected WantedBy in %s: %s\n' "$unit" "$target" >&2; exit 1; }
+  install -d "$dest/usr/lib/systemd/user/$target.wants"
+  ln -sf "../$unit.service" "$dest/usr/lib/systemd/user/$target.wants/$unit.service"
+done
 # 4.5.0: 지문이 등록된 사용자에게 omarchy-apply-lock 이 설치하는 fprintd 복구 파일.
 # 없으면 그 헬퍼가 PAM 지문 설정에 이르기 전에 실패한다. 패키지는 시스템 경로에
 # 직접 설치하지 않는다 — 헬퍼가 필요할 때만 복사한다.
@@ -414,6 +427,10 @@ helpers=(
   omarchy-capture-screenrecording-process
   omarchy-webapp-window-class
   omarchy-security-functions
+  # 위 두 사용자 유닛의 ExecStart 와 그 전이.
+  omarchy-system-sleep-monitor
+  omarchy-system-sleep-lock
+  omarchy-hw-recover-internal-monitor
 )
 
 for helper in "${helpers[@]}"; do

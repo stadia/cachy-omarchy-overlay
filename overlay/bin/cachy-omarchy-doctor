@@ -161,6 +161,27 @@ else
   fail "lock screen PAM service missing: $PAM_LOCK_FILE — omarchy-system-lock exits 0 without locking; run: omarchy-apply-lock"
 fi
 
+# omarchy-sleep-lock.service locks the session before suspend. If it is not
+# running, the machine wakes up unlocked and nothing else says so.
+sleep_unit=omarchy-sleep-lock.service
+sleep_active=$(systemctl --user show -P ActiveState "$sleep_unit" 2>/dev/null) || sleep_active=""
+sleep_load=$(systemctl --user show -P LoadState "$sleep_unit" 2>/dev/null) || sleep_load=""
+# activating: systemd restarts the monitor after every suspend.
+if [[ $sleep_load == masked ]]; then
+  warn "lock before suspend is masked: this session is not locked by Omarchy before suspend; to turn it on run: systemctl --user unmask $sleep_unit, then log in again"
+elif [[ $sleep_active == active || $sleep_active == activating ]]; then
+  pass "lock before suspend ($sleep_unit $sleep_active)"
+elif [[ -z $sleep_active ]]; then
+  warn "lock before suspend not measurable (no systemd user session)"
+else
+  warn "lock before suspend is not running ($sleep_unit $sleep_active): log out and log in again with the \"Hyprland (uwsm-managed)\" session"
+fi
+# Two lock screens cannot hold the session at once. When the other one is first,
+# the Omarchy shell keeps believing it locked and skips later lock requests.
+if command -v pgrep >/dev/null 2>&1 && pgrep -x hypridle >/dev/null 2>&1; then
+  warn "hypridle is running: if it starts hyprlock, Omarchy may not lock at the next suspend; use only one of them (remove the lock from hypridle, or run: systemctl --user mask --now $sleep_unit)"
+fi
+
 # UWSM sources /usr/share/uwsm/env-hyprland.d/10-cachy-omarchy for the
 # graphical session. Without the inherited value, bare /usr/bin helpers cannot
 # locate their runtime tree.

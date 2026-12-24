@@ -20,8 +20,8 @@ Two Arch packages are produced.
 
 | Package | Version | Role |
 |---|---|---|
-| `cachy-omarchy-shell` | 4.5.0-1 | The pinned Omarchy Quattro shell runtime (Quickshell tree, `omarchy-settings` excluded) |
-| `cachy-omarchy-overlay` | 1.0.2-8 | The CachyOS integration layer (wrapper commands, Hyprland bindings, defaults) |
+| `cachy-omarchy-shell` | 4.5.0-2 | The pinned Omarchy Quattro shell runtime (Quickshell tree, `omarchy-settings` excluded) |
+| `cachy-omarchy-overlay` | 1.0.2-9 | The CachyOS integration layer (wrapper commands, Hyprland bindings, defaults) |
 
 The upstream pin is managed by `upstream.lock` (currently `basecamp/omarchy @ v4.5.0`,
 `ac2690c`).
@@ -132,6 +132,23 @@ or Kitty as the default terminal. Without them the
 screensaver does not start; locking still works. `socat`, used for
 multi-monitor placement, is already a package dependency. The clamshell/toggle
 seam that this chain uses only runs for `hyprland.lua` configs (see `docs/RUNTIME_STARTUP.md`).
+
+### Lock before suspend
+
+`omarchy-sleep-lock.service` locks the session before the machine suspends, however
+the suspend was started (menu, lid, `systemctl suspend`). It is on by default and
+starts at the next login after installing or upgrading. If the lock does not
+complete in time (about 4 seconds with the default logind settings), the machine
+still suspends and a critical notification says it was not locked. To turn it off:
+`systemctl --user mask --now omarchy-sleep-lock.service`.
+
+**Use one lock screen only.** If hypridle or another tool locks with hyprlock
+first, the Omarchy shell cannot take the lock but keeps believing it did, and may
+not lock at the next suspend either. `cachy-omarchy-doctor` warns when hypridle is running.
+
+`omarchy-recover-internal-monitor.service` is also on by default: if you turned the
+laptop display off while docked and log in without an external display, it turns
+the display back on.
 
 ## Startup model
 

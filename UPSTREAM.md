@@ -88,6 +88,11 @@ commit. The list of upstream helpers the closure scanner trusts is not stored:
   `default/input-methods/`(keyboard-layout 위젯의 `indicator.py`, `python-gobject` 필요),
   dock·창 모서리·투명도·애니메이션·작업 공간 레이아웃 헬퍼와 그 Lua 모듈,
   `/usr/share/fonts/omarchy/omarchy.ttf`(메뉴 글리프 글꼴 — 이전 핀에서 빠져 있었다)
+- `usr/lib/systemd/user/omarchy-{sleep-lock,recover-internal-monitor}.service` 와 그
+  `.wants` 링크 — 기본으로 켜는 업스트림 사용자 유닛 2개(SPEC §17 "User units")와 이들이
+  부르는 헬퍼 3개. 나머지 유저 유닛은 제외한다: `crash-watch`(AI 진단),
+  `migrate-notify`(Omarchy OS 전용), `fcitx5`(기존 입력기를 교체), `bt-agent`(확인 없는
+  페어링), `tailscale-receive`(파일 공유 채택 때 재검토)
 - `version` (핀 표시·doctor)
 - `default/omarchy/omarchy-menu.jsonc` (메뉴 정의)
 - `config/omarchy/shell.json` — 핀 커밋 업스트림 원본과 같은 내용이다(v0.2.0 부터 바를
@@ -123,8 +128,8 @@ uwsm 패키지(`cachy-omarchy-shell` 의 hard depends) 소유다. M3 시절의
 — shim 이 실제 바이너리를 가리던 문제(`docs/RUNTIME_STARTUP.md` §15.2)의
 구조적 해소다.
 
-systemd 유저 유닛은 기동 전환(SPEC §17 "Shell Autostart", RUNTIME_STARTUP §16)
-으로 제거됐다 — 더 이상 소유하지 않는다. 과거 11개 시점의 실측은
+셸 기동용 systemd 유저 유닛은 기동 전환(SPEC §17 "Shell Autostart", RUNTIME_STARTUP §16)
+으로 제거됐다 — 이 패키지는 유닛을 소유하지 않는다. 과거 11개 시점의 실측은
 `docs/RUNTIME_STARTUP.md` §9.1 의 역사 기록이다.
 
 `cachy-omarchy-init` 는 post-install 훅이 아니라 사용자가 직접 실행하는 유저 레벨

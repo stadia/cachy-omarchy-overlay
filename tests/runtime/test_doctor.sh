@@ -47,6 +47,7 @@ chmod +x "$compat/omarchy-restart-shell"
 ln -s ../lib/cachy-omarchy/compat/bin/omarchy-restart-shell "$root/usr/bin/omarchy-restart-shell"
 cat >"$fake_bin/pgrep" <<'EOF'
 #!/usr/bin/env bash
+[[ $* == "-x hypridle" ]] && { [[ ${TEST_DOCTOR_HYPRIDLE:-0} == 1 ]]; exit; }
 [[ ${TEST_DOCTOR_PROCESS:-0} == 1 ]]
 EOF
 cat >"$fake_bin/qs" <<'EOF'
@@ -219,6 +220,29 @@ printf '#!/usr/bin/env bash\nexit 0\n' >"$fake_bin/omasnap"
 chmod +x "$fake_bin/omasnap"
 out=$(run_doctor)
 assert_contains "$out" "PASS: omasnap available" "omasnap 이 있으면 PASS"
+
+# Units the package enables by default. Doctor only asks for their state.
+cat >"$fake_bin/systemctl" <<'EOF'
+#!/usr/bin/env bash
+case "$*" in
+  "--user show -P LoadState omarchy-sleep-lock.service") echo "${TEST_DOCTOR_SLEEP_LOAD:-loaded}" ;;
+  "--user show -P ActiveState omarchy-sleep-lock.service") echo "${TEST_DOCTOR_SLEEP_ACTIVE:-active}" ;;
+  *) printf 'unexpected systemctl call: %s\n' "$*" >&2; exit 9 ;;
+esac
+EOF
+chmod +x "$fake_bin/systemctl"
+out=$(run_doctor); code=$?
+assert_eq "$code" "0" "sleep lock running: healthy"
+assert_contains "$out" "PASS: lock before suspend" "sleep lock running is PASS"
+[[ $out == *"hypridle"* || $out == *"unexpected systemctl"* ]] && x=1 || x=0
+assert_eq "$x" "0" "no hypridle warning without hypridle"
+out=$(TEST_DOCTOR_SLEEP_ACTIVE=inactive run_doctor)
+assert_contains "$out" "WARN: lock before suspend is not running" "a stopped sleep lock is reported"
+out=$(TEST_DOCTOR_SLEEP_LOAD=masked TEST_DOCTOR_SLEEP_ACTIVE=inactive run_doctor)
+assert_contains "$out" "WARN: lock before suspend is masked" "a masked sleep lock is reported"
+out=$(TEST_DOCTOR_HYPRIDLE=1 run_doctor); code=$?
+assert_eq "$code" "0" "hypridle alongside is not a failure"
+assert_contains "$out" "WARN: hypridle is running" "a second locker is reported"
 
 # M9: 테마 런타임 점검. 부재는 §66 상 실패가 아니라 WARN, 존재는 PASS.
 # (run_doctor pins COO_OMARCHY_STATE_DIR to this sandbox path.)

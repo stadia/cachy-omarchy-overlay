@@ -34,7 +34,7 @@
 | `uwsm` / `uwsm-app` | `AppLibrary.launch`: `uwsm-app -- gtk-launch <id>.desktop` | Arch `uwsm` 패키지 — `cachy-omarchy-shell` hard depends | REQUIRED | 0.26.6-1 | no | 없음 | NONE — shim 은 삭제됐다. uwsm-app 은 uwsm 패키지가 소유하는 실제 바이너리이며, 어느 레이어도 PATH 를 조작하지 않는다(§45 개정). 우리 패키지가 소유하지 않음은 `tests/package/test_usr_bin_helpers.sh` 가 검사한다 |
 | `inotifywait` / `inotify-tools` | `services/PluginRegistry.qml:638` `localPluginWatcher` 가 `~/.config/omarchy/plugins` 감시 | CachyOS `inotify-tools` | REQUIRED(정상 기동) | **`PKGBUILD depends`에 있음**(`packages/cachy-omarchy-shell/PKGBUILD`) | no | 없음 — 없으면 1초마다 WARN 반복 | NONE — **M2 실측으로 신규 추가, 이후 depends 에 반영됨**(당시 발견된 누락은 해소됨) |
 | `gtk-launch` | 앱 실행 | `glib2` | REQUIRED for app launch | yes | no | `gio launch` | NONE or WRAPPER |
-| `systemd --user` | uwsm 앱 scope·reminder 타이머·기동 저널 | systemd | REQUIRED (BASE) | yes | no | 없음 | NONE — 셸 기동용 자체 유닛은 제거됐고 Hyprland autostart 사용 |
+| `systemd --user` | uwsm 앱 scope·reminder 타이머·기동 저널·절전 전 잠금 | systemd | REQUIRED (BASE) | yes | no | 없음 | NONE — 셸 기동은 Hyprland autostart, 세션 감시는 업스트림 유닛 2개(SPEC §17) |
 | `omarchy-settings` | 공식 하드 의존 | 공식 | UNSAFE | not installed | must | 필요한 파일만 추출 | NONE — 패키지 자체 금지 |
 | `limine*` / `snapper` | 공식 `omarchy` depends | 공식 | UNSAFE | — | must | 없음 | NONE |
 | `sddm` | 공식 depends | 공식 | UNSAFE | — | must | 기존 로그인 유지 | NONE |

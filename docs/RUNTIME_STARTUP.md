@@ -617,3 +617,25 @@ verbatim 으로 올리지 않은 이유: 원본은 의도적으로 미스테이�
 quickshell 은 Wayland 프로토콜 오류로 연결이 끊겨 죽는다. 이 마일스톤은 그
 비대칭을 다시 측정하거나 뒤집지 않았다 — 그래서 우리 재시작 계약은 "거부"
 까지만 하고, 락을 강제로 회수하려는 시도는 하지 않는다.
+
+---
+
+## §25 절전 전 잠금 (4.5.0-2, 2026-12-24)
+
+업스트림 `omarchy-sleep-lock.service` 를 원본 그대로 싣고 `graphical-session.target.wants`
+링크로 켠다. 셸과 달리 이 감시는 Wayland 클라이언트가 아니라 과거의 `WAYLAND_DISPLAY`
+레이스를 겪지 않으며, 유닛이 `wayland-session-waitenv.service` 뒤에 뜬다. 절전할 때마다
+끝나고 `Restart=always` 로 다시 뜨는 구조라 autostart 로 옮기면 감독 코드를 새로 써야 한다.
+
+실측은 격리된 헤드리스 sway 에서 가짜 `PrepareForSleep` 줄을 넣어 했다. **실제 Hyprland
+세션과 실제 절전은 아직 재지 않았다.**
+
+| 상황 | 결과 |
+| --- | --- |
+| 셸만 있음 | 약 0.5초 뒤 `secure=true`, 감시 종료(inhibitor 해제) |
+| 다른 클라이언트가 이미 잠금 | 약 4초 뒤 포기, `suspending without a secure lock`. 두 프로세스 모두 생존, 화면은 상대 잠금이 유지 |
+| 그 상대가 잠금을 푼 뒤 다시 절전 신호 | 잠기지 않는다. 셸이 `requested=true` 로 남아 잠금을 다시 요청하지 않고, 약 4초 뒤 같은 경고로 끝난다 |
+
+마지막 행 때문에 doctor 가 hypridle 실행을 WARN 한다. §22.4 의 과거 Hyprland 실측에서는
+거부된 quickshell 이 죽기도 했다. 재평가는
+[#20](https://github.com/stadia/cachy-omarchy-overlay/issues/20) 에서 한다.

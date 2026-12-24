@@ -335,6 +335,9 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-state` | SAFE | package | reboot/shutdown 전이 |
 | `omarchy-sudo-passwordless` | SAFE | package | 0.8.0. /etc/sudoers.d/99-omarchy-nopasswd-$USER 작성 + systemd-run 자동 만료. self-contained |
 | `omarchy-system` | SAFE | package | 4.5.0. `logout`/`reboot`/`shutdown` 을 인자로 받는다(4.0.5 의 세 헬퍼를 대신함). osd/state/close-all 전이 |
+| `omarchy-system-sleep-monitor` | SAFE | package | `omarchy-sleep-lock.service` 가 부른다. logind 의 PrepareForSleep 을 기다리며 절전을 잠시 미루는 inhibitor 를 쥔다. root 불필요 |
+| `omarchy-system-sleep-lock` | SAFE | package | 위 감시가 절전 직전에 부른다. 셸에 잠금을 요청하고 secure 를 확인한다. 시간 안에 못 잠그면 절전은 진행되고 critical 알림을 남긴다 |
+| `omarchy-hw-recover-internal-monitor` | SAFE | package | `omarchy-recover-internal-monitor.service` 가 세션 시작 전에 부른다. 외부 모니터가 없으면 `internal-monitor-disable.lua` 토글만 지운다 |
 | `omarchy-system-lock` | SAFE | package | 메뉴 `system.lock`. `omarchy-shell lock lock`. `omarchy-apply-lock` 이 만든 PAM 서비스가 있어야 실제로 잠긴다 |
 | `omarchy-system-stats` | SAFE | package | 0.10.0. 바 monitor 위젯 구동 기계. /proc 읽기 + top(procps-ng)뿐, 외부 omarchy 의존 0 |
 | `omarchy-system-wake` | SAFE | package | 0.11.0. idle 플러그인 종료 경로 + lock 플러그인 `runWake()` 가 부른다. 자체 체인은 brightness-display/brightness-keyboard/hyprland-monitor-clamshell(전부 staged) 셋뿐인 10줄 |
