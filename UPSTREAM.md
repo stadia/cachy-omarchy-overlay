@@ -23,7 +23,7 @@
 `bin/update-upstream` does the whole move in one run, on this repository:
 
 1. resolves the latest stable `vX.Y.Z` tag (the same lookup as
-   `bin/check-upstream`) and fetches that commit into `build/omarchy`
+   `bin/check-upstream`), or the release named with `--to X.Y.Z`, and fetches that commit into `build/omarchy`
    (cloned if missing) and checks it out;
 2. rewrites `upstream.lock`, the shell `PKGBUILD` (`pkgver`, `_commit`,
    `pkgrel=1` for a new version or an increment for a moved tag), and the shell
