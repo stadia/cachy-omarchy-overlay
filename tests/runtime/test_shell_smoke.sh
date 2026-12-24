@@ -211,11 +211,15 @@ assert_eq "$(jq -r '(.disabledPlugins // []) | index("omarchy.menu") // "none"' 
 #
 # 4.5.0 부터 독과 알림은 보여 줄 것이 없어도 표면을 늘 띄워 둔다. 둘 다 자리를
 # 예약하지 않고(exclusiveZone 0 / ExclusionMode.Ignore) 빈 곳의 클릭은 mask 로
-# 아래 창에 넘긴다. 그래서 이 둘만 이름으로 허용하고, 창을 밀어내지 않는다는
-# 것은 모니터의 reserved 값으로 따로 단언한다.
-allowed_layers='["omarchy-dock","omarchy-notifications"]'
+# 아래 창에 넘긴다. 그래서 이 둘만 이름과 level 로 허용하고, 창을 밀어내지
+# 않는다는 것은 모니터의 reserved 값으로 따로 단언한다.
+allowed_layers='["omarchy-dock@2","omarchy-notifications@3"]'
+# 이 셋이 뜨기 전의 화면은 증거가 아니다. 늦게 뜬 표면이 자리를 예약해도 놓친다.
+# 배경은 level 0 만 센다: BackgroundIntro 의 덮개가 같은 이름으로 level 1 에 뜬다.
+expected_layers='["omarchy-background@0","omarchy-bar@2","omarchy-dock@2"]'
 our_layers='[]'
 onscreen=""
+missing=""
 mons='[]'
 if command -v hyprctl >/dev/null && (( alive == 0 )); then
   mons=$(hyprctl -j monitors 2>/dev/null | jq -c '[ .[] | select(.disabled | not) ]') || mons='[]'
@@ -228,12 +232,14 @@ if command -v hyprctl >/dev/null && (( alive == 0 )); then
       --argjson allowed "$allowed_layers" '
       [ $l[] as $layer | $m[] as $mon
         | select($layer.level >= 2)
-        | select($layer.namespace as $n | $allowed | index($n) | not)
+        | select("\($layer.namespace)@\($layer.level)" as $n | $allowed | index($n) | not)
         | select($layer.x < ($mon.x + $mon.width / $mon.scale)
              and ($layer.x + $layer.w) > $mon.x
              and $layer.y < ($mon.y + $mon.height / $mon.scale)
              and ($layer.y + $layer.h) > $mon.y)
         | $layer.namespace ] | unique | join(",")')
+    missing=$(jq -r --argjson want "$expected_layers" \
+      '$want - map("\(.namespace)@\(.level)") | join(",")' <<<"$our_layers")
   }
 
   # 아래 "화면 점유 없음" 은 our_layers 가 비면 아무것도 검사하지 않고 통과한다.
@@ -255,30 +261,33 @@ if command -v hyprctl >/dev/null && (( alive == 0 )); then
   assert_eq "$(( layer_count > 0 ? 1 : 0 ))" "1" "(b) PID 필터가 우리 표면을 실제로 잡았다 ($layer_count개)"
 
   # bar-off 주차는 비동기다: Bar.qml 의 barHiddenProbe 가 별도 Process 로
-  # 돌고, 결과가 들어와야 margin 이 -barSize 로 바뀐다. ping 이 온 직후에는
+  # 돌고, 결과가 들어와야 margin 이 화면 밖(표면 크기만큼)으로 바뀐다. ping 이 온 직후에는
   # 아직 바가 화면 상태 그대로라 단발 스냅샷은 레이스가 난다(4.0.1 발행
   # 후보 스위트에서 y=26 으로 관측됐다가 같은 코드가 다음 실행에서는
-  # y=-26 으로 통과함). 주차가 관측될 때까지 bounded retry 한다.
+  # y=-26 으로 통과함). 표면이 다 뜨고 주차가 관측될 때까지 bounded retry 한다.
   for _ in $(seq 1 32); do
-    [[ $onscreen == "" ]] && break
+    [[ $missing == "" && $onscreen == "" ]] && break
     sleep 0.25
     read_our_layers
   done
+  # 억제를 걷어낸 뒤 omarchy.background 가 살아 있다는 것이 원칙 0 이 먹혔다는 관측이다.
+  assert_eq "$missing" "" "배경(창 아래, level 0)·바·독이 실제로 떴다"
   assert_eq "$onscreen" "" "독·알림 말고는 우리 셸의 top/overlay 표면이 화면 안에 없다"
-  assert_contains "$reserved_before" '"reserved":[' "(c) 기동 전 모니터 예약 영역을 읽었다"
-  # 도중에 모니터가 바뀌면(KVM 전환·핫플러그) 기동 전 값은 다른 화면의 것이다.
-  reserved_after=$(read_reserved)
-  if [[ $(jq -c 'map(.name)' <<<"$reserved_after") == "$(jq -c 'map(.name)' <<<"$reserved_before")" ]]; then
-    assert_eq "$reserved_after" "$reserved_before" "우리 셸이 러너의 창을 밀어내지 않는다 (예약 영역 그대로)"
-  else
-    printf 'note: 도중에 모니터 구성이 바뀌어 예약 영역을 비교하지 않았다 (%s → %s)\n' "$reserved_before" "$reserved_after"
-  fi
 
-  # 반대 방향 증거: 배경 레이어는 실제로 그려져야 한다. 억제를 걷어낸 뒤
-  # omarchy.background 가 살아 있다는 것이 원칙 0 이 먹혔다는 관측이다.
-  below=$(jq -r '[ .[] | select(.level < 2) | .namespace ] | unique | join(",")' <<<"$our_layers")
-  assert_contains "$below" "omarchy-background" \
-    "억제 해제 후 배경 레이어가 창 아래(level<2)에 실제로 그려진다"
+  # 조회 실패를 "모니터가 바뀌었다" 로 읽으면 비교 없이 통과한다. 먼저 읽혔는지 본다.
+  reserved_after=$(read_reserved)
+  assert_contains "$reserved_before" '"reserved":[' "(c) 기동 전 모니터 예약 영역을 읽었다"
+  assert_contains "$reserved_after" '"reserved":[' "(d) 기동 후 모니터 예약 영역을 읽었다"
+  # 도중에 모니터가 바뀌면(KVM 전환·핫플러그) 양쪽에 다 있는 모니터만 비교한다.
+  common=$(jq -c -n --argjson a "${reserved_before:-[]}" --argjson b "${reserved_after:-[]}" \
+    '($a | map(.name)) as $x | ($b | map(.name)) as $y | $x - ($x - $y)')
+  only_common() { jq -c --argjson c "$common" 'map(select(.name as $n | $c | index($n)))' <<<"${1:-[]}"; }
+  if [[ $common == "[]" ]]; then
+    printf 'note: 도중에 모니터가 모두 바뀌어 예약 영역을 비교하지 않았다 (%s → %s)\n' "$reserved_before" "$reserved_after"
+  else
+    assert_eq "$(only_common "$reserved_after")" "$(only_common "$reserved_before")" \
+      "우리 셸이 러너의 창을 밀어내지 않는다 (예약 영역 그대로)"
+  fi
 
   # 상단 바가 화면 밖(y<0)에 있는 것은 패키지 기본값이 바를 없앴기 때문이
   # 아니라 이 테스트가 bar-off 가드를 켜 두었기 때문이다. 출력만 보는 사람이
