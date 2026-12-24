@@ -61,6 +61,7 @@ export COO_PARU_BIN=$fake/paru COO_PARU_LOG=$COO_TEST_SANDBOX/paru.log
 cat >"$fake/sudo" <<'EOF'
 #!/usr/bin/env bash
 printf 'sudo %s\n' "$*" >>"$COO_SUDO_LOG"
+exit "${COO_FAKE_SUDO_STATUS:-0}"
 EOF
 cat >"$fake/test-runner" <<'EOF'
 #!/usr/bin/env bash
@@ -189,14 +190,22 @@ assert_eq "$(cat "$COO_PARU_LOG")" "-S --needed --nocheck --noprovides ttfx" "in
 assert_eq "$code:$(cat "$COO_PARU_LOG")" "0:" "install leaves an installed ttfx alone"
 code=0; out=$(COO_FAKE_PARU_STATUS=1 run_install "$build") || code=$?
 assert_eq "$code" "0" "a failed ttfx install does not fail the packages"
-assert_contains "$out" "could not install ttfx" "a failed ttfx install is reported"
+assert_contains "$out" "retry: paru -S --needed --nocheck --noprovides ttfx" "a failed ttfx install says how to retry"
 code=0; out=$(COO_PARU_BIN="$fake/no-paru" run_install "$build") || code=$?
 assert_eq "$code" "0" "install works without paru"
 assert_contains "$out" "paru not found" "a missing paru is reported"
-code=0; out=$(COO_REPO_ROOT="$root" COO_BUILD_DIR="$build" COO_SUDO_LOG="$sudolog" PATH="$fake:$PATH" \
-  "$root/bin/install-packages" --install 2>&1) || code=$?
+# The path a user takes: no COO_PACMAN_BIN, so sudo and pacman come from PATH.
+run_user_install() {
+  : >"$sudolog"; : >"$COO_PARU_LOG"
+  COO_REPO_ROOT="$root" COO_BUILD_DIR="$build" COO_SUDO_LOG="$sudolog" PATH="$fake:$PATH" \
+    "$root/bin/install-packages" --install 2>&1
+}
+code=0; out=$(run_user_install) || code=$?
 assert_eq "$code" "0" "install as normal user succeeds"
-assert_contains "$(cat "$sudolog")" "sudo pacman -U $build/$shell_now" "install elevates only the pacman transaction"
+assert_eq "$(cat "$sudolog")" "sudo pacman -U $build/$shell_now $build/$overlay_now" "install elevates only the pacman transaction"
+assert_eq "$(cat "$COO_PARU_LOG")" "-S --needed --nocheck --noprovides ttfx" "install as normal user runs paru without sudo"
+code=0; out=$(COO_FAKE_SUDO_STATUS=3 run_user_install) || code=$?
+assert_eq "$code:$(cat "$COO_PARU_LOG")" "3:" "a failed pacman transaction fails the install before ttfx"
 code=0; out=$(COO_REPO_ROOT="$root" COO_BUILD_DIR="$build" "$root/bin/install-packages" 2>&1) || code=$?
 assert_eq "$code" "1" "install without --install refuses"
 

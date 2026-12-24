@@ -325,7 +325,7 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-restart-terminal` | SAFE | package | M9 theme-set post 훅 — 새 팔레트 반영 |
 | `omarchy-restart-trackpad` | SAFE | package | 0.8.0. i2c_hid_acpi 언바인드/바인드 + modprobe. 표준 sysfs/sudo |
 | `omarchy-restart-wifi` | SAFE | package | 0.8.0. rfkill unblock wifi + nmcli radio. 표준 도구 |
-| `omarchy-screensaver` | ADAPTED | package | 패치 0008(문구 파일이 없으면 패키지의 `CACHYOS` 문구). 0.11.0. 스크린세이버 본체 — `omarchy-launch-screensaver` 가 터미널 안에서 exec 한다. ttfx(AUR)로 효과를 그린다 |
+| `omarchy-screensaver` | ADAPTED | package | 패치 0008(문구 파일이 없거나 `ttfx` 가 그리지 못하면 패키지의 `CACHYOS` 문구). 0.11.0. 스크린세이버 본체 — `omarchy-launch-screensaver` 가 터미널 안에서 exec 한다. ttfx(AUR)로 효과를 그린다 |
 | `omarchy-security-functions` | SAFE | package | 4.5.0. `omarchy-sudo-passwordless` 가 source 하는 함수 모음. 직접 실행하면 exit 64 |
 | `omarchy-shell` | SAFE | package | 업스트림 verbatim. 셸 IPC 클라이언트 — compat shim 을 대체한다(#11) |
 | `omarchy-shell-config` | SAFE | package | `omarchy-bar` 가 source 하는 설정 헬퍼 |

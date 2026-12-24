@@ -123,7 +123,10 @@ Reason: `ttfx`, which draws the idle screensaver, is AUR-only and so an optdepen
 dropped the launcher's check for it between 4.0.5 and 4.5.0; without it the screensaver still opened and
 printed `ttfx: command not found` in a loop that never waits. The patch puts the check back. The text to
 draw, `~/.config/omarchy/branding/screensaver.txt`, is not created by this package either, so a missing or
-empty file now falls back to our `overlay/defaults/screensaver.txt`, which reads CACHYOS. Covered by `tests/runtime/test_screensaver.sh`.
+empty file now falls back to our `overlay/defaults/screensaver.txt`, which reads CACHYOS.
+So does text that `ttfx` rejects (blank, unreadable, not UTF-8): it exits 1 at once and upstream restarts it without
+a wait. If the default fails too, the screensaver closes. The loop now follows the process it started instead of
+`pgrep`, which it needs for the exit status. Covered by `tests/runtime/test_screensaver.sh`.
 
 Upstream issue: none; upstream installs `ttfx` and the text file.
 

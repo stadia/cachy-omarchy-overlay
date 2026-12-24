@@ -1,7 +1,7 @@
 # Maintainer: Cachy Omarchy Overlay
 pkgname=cachy-omarchy-shell
 pkgver=4.5.0
-pkgrel=4
+pkgrel=5
 pkgdesc='Pinned Omarchy Quattro shell runtime for CachyOS (no omarchy-settings)'
 arch=('any')
 url='https://github.com/basecamp/omarchy'
@@ -133,7 +133,7 @@ sha256sums=('SKIP'
             'ec91f5a4569f787a0591153ce204fac8bf32ae806b0f6b180d0c9dcc05ccbbfa'
             'd92df7471d3d5c4c9428f4707e427382fed1dc364f92121f1ee434d3406db7fd'
             '4add575bb6b0afc08366037d198db82298831cdd0feb6fc60e0ff7796f27fece'
-            'bd5022d26fb7cbef04b4914240d0b6b6d6a95a699c41cf0ea8410ef7327d8653')
+            'ce83c4302affb4f945075bd26dec6f06aa7cc627a8dfe7234b4729087ee6d971')
 
 prepare() {
   local patch

@@ -32,13 +32,14 @@ printf 'installed: %s %s\n' "$COO_SHELL_ARTIFACT" "$COO_OVERLAY_ARTIFACT"
 
 # The idle screensaver needs ttfx. It is only in the AUR, so pacman cannot pull
 # it in as a dependency. The packages work without it, so this never fails.
-# --nocheck: one of its tests compares floats bit for bit and fails with Rust
-# 1.100, off by about 1e-16, which would stop the install. --noprovides: another AUR package provides ttfx too,
-# and paru would ask which one to install.
+# --nocheck: easing_matches_python_bit_exactly in ttfx 0.5.1 is off by about
+# 1e-16 with Rust 1.100, which stops the build. Drop it once upstream passes.
+# --noprovides: hypa-ttfx-bin provides ttfx too, and paru would ask which one.
+ttfx_args=(-S --needed --nocheck --noprovides ttfx)
 if ! "${query_cmd[@]}" -Q ttfx >/dev/null 2>&1; then
   if ! command -v "$paru_bin" >/dev/null 2>&1; then
     printf 'note: paru not found; install ttfx from the AUR for the idle screensaver\n'
-  elif ! "$paru_bin" -S --needed --nocheck --noprovides ttfx; then
-    printf 'warning: could not install ttfx; the idle screensaver stays off (retry: paru -S --nocheck ttfx)\n' >&2
+  elif ! "$paru_bin" "${ttfx_args[@]}"; then
+    printf 'warning: could not install ttfx; the idle screensaver stays off (retry: paru %s)\n' "${ttfx_args[*]}" >&2
   fi
 fi
