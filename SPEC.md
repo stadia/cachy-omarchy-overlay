@@ -442,7 +442,9 @@ Live user configuration belongs under:
 
 # 7. Package Architecture
 
-The project initially builds two packages.
+The project builds three packages. The third, `cachy-omarchy-screensaver`, builds
+upstream's native `omarchy-screensaver` from source (since the 4.6 pin); the shell
+package depends on it.
 
 ## 7.1 `cachy-omarchy-shell`
 
@@ -1517,8 +1519,8 @@ Independent semantic version:
 있다. 다시 실행하면 한 단계씩 더 내려간다. 원치 않는 버전은 `build/` 에서 그
 아티팩트를 지워 후보에서 뺀다.
 `COO_ROLLBACK_SMOKE_BIN` 을 주면 pacman 뒤에 실행하며, 실패하면 다운그레이드는
-이미 끝났다는 오류로 종료한다. 두 패키지 중 하나라도 설치돼 있지 않으면
-rollback 전체가 실패한다. rollback 뒤에는 `omarchy-restart-shell` 로
+이미 끝났다는 오류로 종료한다. 셸이나 overlay 패키지가 설치돼 있지 않으면
+rollback 전체가 실패한다. 스크린세이버는 설치돼 있을 때만 되돌린다. rollback 뒤에는 `omarchy-restart-shell` 로
 셸을 다시 시작한다.
 
 Rollback must not restore unrelated CachyOS system files.
@@ -1538,14 +1540,11 @@ Initial developer installation:
 ./bin/install-packages --install
 ```
 
-`install-packages --install` 은 `build/` 의 현재 버전 두 파일로 아래 명령을 실행한다:
+`install-packages --install` 은 `build/` 의 현재 버전 세 파일로 아래 명령을 실행한다:
 
 ```bash
-sudo pacman -U build/cachy-omarchy-shell-<ver>-<rel>-any.pkg.tar.zst build/cachy-omarchy-overlay-<ver>-<rel>-any.pkg.tar.zst
+sudo pacman -U build/cachy-omarchy-screensaver-<ver>-<rel>-x86_64.pkg.tar.zst build/cachy-omarchy-shell-<ver>-<rel>-any.pkg.tar.zst build/cachy-omarchy-overlay-<ver>-<rel>-any.pkg.tar.zst
 ```
-
-그 뒤 `ttfx`(AUR, 스크린세이버 렌더러)가 없으면 `paru -S --needed --nocheck --noprovides ttfx` 를 실행한다. `paru` 가
-없거나 설치에 실패해도 알리기만 한다.
 
 No install script should blindly copy files into `/usr`.
 
@@ -2125,7 +2124,7 @@ All must be true:
 
 `.github/workflows/ci.yml` 이 push·PR 마다 CachyOS 컨테이너에서 두 lane 을 돈다:
 
-- **tests** — 핀 커밋으로 두 패키지를 빌드하고 `bin/test-packages` 로 전체 스위트를
+- **tests** — 핀 커밋으로 세 패키지를 빌드하고 `bin/test-packages` 로 전체 스위트를
   돌린다. 허용목록 밖의 `skip:` 은 실패다.
 - **resolve** — tests lane 이 올린 아티팩트를 받아(다시 빌드하지 않는다), 로컬 pacman
   저장소로 실제 설치 트랜잭션을 돌려 의존 선언이 충분한지 증명하고, headless `cachy-omarchy-init` 과 폐쇄 스캐너를 설치 트리에 돌린다.

@@ -6,6 +6,7 @@ what users actually receive.  Pure analysis: no side effects beyond reading
 files and read-only `pacman -Qqo` / `pacman -Ql` / `pactree -s` lookups.
 """
 import argparse
+import ast
 import json
 import re
 import shutil
@@ -36,7 +37,7 @@ CMD_RE = re.compile(
     # `}` closes a `{ cmd; }` group only when set off by whitespace/`;`
     # (bash requires that separation); bare `}` immediately after a word
     # is a parameter-expansion close (`${MINUTES}m`), not a separator.
-    r"(?:^|[|;&()]|(?<!\$)\{|(?<=[\s;])\}|\$\(|`|&&|\|\||\bthen\b|\bdo\b|\belse\b)"
+    r"(?:^|[|;&()]|(?<!\$)\{|(?<=[\s;])\}|\$\(|`|&&|\|\||\bthen\b|(?:^|;)[ \t]*do\b|\belse\b)"
     r"[ \t]*([A-Za-z_][A-Za-z0-9_.-]*)"
 )
 # `NAME=`, `NAME+=`, `NAME[idx]=` immediately after a CMD_RE match means it
@@ -395,6 +396,10 @@ DECL_NAMES_RE = re.compile(
 PARAM_PATTERN_RE = re.compile(r"\$\{[A-Za-z_][A-Za-z0-9_]*(?:%%?|##?)[^}$`]*\}")
 
 
+# `${1:?Usage: x <a|b>}`: the message of a required parameter is prose.
+PARAM_MESSAGE_RE = re.compile(r"\$\{[A-Za-z0-9_]+:?\?[^}$`]*\}")
+
+
 def strip_comment_lines(text):
     """Blank whole-line `#` comments before any quote scanning.
 
@@ -490,9 +495,12 @@ def preprocess_bash(text):
     text = strip_heredocs(text)
     text = strip_quoted_noise(text)
     text = strip_arithmetic(text)
+    # The blanked `$((   ))` still ends in `)`, which would open command position.
+    text = re.sub(r"\$\(\([ \t]*\)\)", "0", text)
     text = PARAM_PATTERN_RE.sub("", text)
     text = strip_array_literals(text)
     text = DECL_NAMES_RE.sub("", text)
+    text = PARAM_MESSAGE_RE.sub("", text)
     text = ESCAPED_SEP_RE.sub("  ", text)
     text = strip_regex_match(text)
     # Trailing (non-full-line) comments, now that they're safe to find: any
@@ -562,6 +570,30 @@ def scan_commands(text, extra_defined=frozenset()):
     return {c for c in found if c not in BUILTINS and c not in defined}
 
 
+PROCESS_CALLS = {"subprocess.run", "subprocess.Popen", "subprocess.check_output",
+                 "subprocess.check_call", "subprocess.call", "run_cmd"}
+
+
+def python_commands(source):
+    """External commands of a Python helper: argv[0] of each process call.
+
+    Reading Python as bash reports every identifier as a command. A syntax
+    error is raised, not swallowed: an unread helper is an unaudited one.
+    """
+    found = set()
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, ast.Call) or not node.args:
+            continue
+        if ast.unparse(node.func) not in PROCESS_CALLS:
+            continue
+        argv = node.args[0]
+        if isinstance(argv, ast.List) and argv.elts:
+            head = argv.elts[0]
+            if isinstance(head, ast.Constant) and isinstance(head.value, str):
+                found.add(head.value.split("/")[-1])
+    return found
+
+
 def bash_commands(text):
     """preprocess_bash() + scan_commands(), for callers with raw source text."""
     return scan_commands(preprocess_bash(text))
@@ -626,6 +658,8 @@ def command_assignment_arrays(text):
     arrays = []
     for m in COMMAND_ASSIGN_HEAD_RE.finditer(text):
         window = text[m.end():m.end() + 400]
+        # ASI: without `;`, a closing brace on its own line ends the statement.
+        window = re.split(r"\n[ \t]*\}", window, maxsplit=1)[0]
         semi = window.find(";")
         if semi != -1:
             window = window[:semi]
@@ -693,6 +727,11 @@ def _argv0_or_shell(body):
     """
     parts = QML_STR_RE.findall(body)
     if not parts:
+        return set()
+    # `[root.script, "text"]`: the program is a variable, so the first literal
+    # is one of its arguments, not a command.
+    first = body.split(",", 1)[0]
+    if not QML_ANY_STR_RE.search(first):
         return set()
     head = parts[0].split("/")[-1]
     if head in ("bash", "sh"):
@@ -1088,6 +1127,16 @@ def main():
         # 결과적으로 **이 그래프는 완전하지 않으며, 이 도구를 근거로
         # 완전성을 주장하는 문서를 써서는 안 된다.**
         raw = path.read_text(errors="replace")
+        first = raw.split("\n", 1)[0]
+        if first.startswith("#!") and "python" in first:
+            for c in python_commands(raw):
+                if is_omarchy_name(c):
+                    queue.append(c)
+                else:
+                    external.add(c)
+            for c in omarchy_names(raw):
+                queue.append(c)
+            continue
         text = preprocess_bash(raw)
         extra_defined = set()
         for src_name in sourced_names(raw):

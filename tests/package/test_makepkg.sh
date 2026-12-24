@@ -14,6 +14,19 @@ overlay_rel=$(field "$overlay_pkg" pkgrel)
 shell_artifact="$REPO_ROOT/build/cachy-omarchy-shell-${OMARCHY_VERSION}-${shell_rel}-any.pkg.tar.zst"
 overlay_artifact="$REPO_ROOT/build/cachy-omarchy-overlay-${overlay_ver}-${overlay_rel}-any.pkg.tar.zst"
 
+ss_pkg=$REPO_ROOT/packages/cachy-omarchy-screensaver/PKGBUILD
+ss_artifact="$REPO_ROOT/build/cachy-omarchy-screensaver-$(field "$ss_pkg" pkgver)-$(field "$ss_pkg" pkgrel)-x86_64.pkg.tar.zst"
+
+assert_file_exists "$ss_artifact" "screensaver makepkg artifact"
+if [[ -f $ss_artifact ]]; then
+  assert_contains "$(bsdtar -tf "$ss_artifact")" "usr/lib/omarchy-screensaver/omarchy-screensaver" \
+    "screensaver artifact has the program the launcher execs"
+  # The text is compiled in: prove the packaged one replaced upstream's.
+  line=$(grep -m1 -E '[^[:space:]]' "$REPO_ROOT/overlay/defaults/screensaver.txt")
+  bsdtar -xOf "$ss_artifact" usr/lib/omarchy-screensaver/omarchy-screensaver >"$COO_TEST_SANDBOX/ss"
+  grep -aqF -- "$line" "$COO_TEST_SANDBOX/ss" && x=0 || x=1
+  assert_eq "$x" "0" "screensaver embeds the packaged CACHYOS text"
+fi
 assert_file_exists "$shell_artifact" "shell makepkg artifact"
 assert_file_exists "$overlay_artifact" "overlay makepkg artifact"
 

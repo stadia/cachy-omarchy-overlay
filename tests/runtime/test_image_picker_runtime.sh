@@ -47,20 +47,18 @@ assert_contains "$(cat "$rows_dump")" "alpha.png" "rows: alpha.png 포함"
 assert_contains "$(cat "$rows_dump")" "beta.png" "rows: beta.png 포함"
 assert_eq "$out" "$imgdir/beta.png" "menu-images: 선택 경로 출력"
 
-# --- 취소: selection 없이 done 만 — 출력 없이 exit 0 ---
+# --- 취소: selection 없이 done 만 — 출력 없이 exit 1 (4.6) ---
 : >"$log"; rm -f "$rows_dump"
 out=$(FAKE_SELECT=0 PATH="$fake:$PATH" bash "$menu_images" --lazy-thumbnails "$imgdir"); code=$?
-assert_eq "$code" "0" "menu-images: 취소 exit 0"
+assert_eq "$code" "1" "menu-images: 취소 exit 1"
 assert_eq "$out" "" "menu-images: 취소 시 출력 없음"
 
-# --- 빈 디렉터리: open 은 호출되지만 rows 는 비어 있다 ---
+# --- 빈 디렉터리: 4.6 부터 picker 를 열지 않고 exit 3 ---
 : >"$log"; rm -f "$rows_dump"
 out=$(FAKE_SELECT=0 PATH="$fake:$PATH" bash "$menu_images" --lazy-thumbnails "$emptydir"); code=$?
-assert_eq "$code" "0" "menu-images: 빈 디렉터리 exit 0"
-grep -q '^omarchy-shell image-selector open ' "$log" && x=0 || x=1
-assert_eq "$x" "0" "menu-images: 빈 디렉터리도 open 호출"
-[[ ! -s $rows_dump ]] && x=0 || x=1
-assert_eq "$x" "0" "menu-images: 빈 디렉터리 rows 비어 있음"
+assert_eq "$code" "3" "menu-images: 빈 디렉터리 exit 3"
+grep -q '^omarchy-shell image-selector open ' "$log" && x=1 || x=0
+assert_eq "$x" "0" "menu-images: 빈 디렉터리는 open 미호출"
 
 # --- preload: open 없이 preload 만 ---
 : >"$log"

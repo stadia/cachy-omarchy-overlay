@@ -4,29 +4,12 @@ Date: Mon, 24 Aug 2026 18:04:33 +0900
 Subject: [PATCH] fix: stop plugin watcher on shell exit
 
 ---
- shell/Commons/InputDevices.qml    | 3 ++-
- shell/services/PluginRegistry.qml | 9 +++++++++
- 2 files changed, 11 insertions(+), 1 deletion(-)
 
-diff --git a/shell/Commons/InputDevices.qml b/shell/Commons/InputDevices.qml
-index fa00826..2cb9c2d 100644
---- a/shell/Commons/InputDevices.qml
-+++ b/shell/Commons/InputDevices.qml
-@@ -38,7 +38,8 @@ Singleton {
-     id: watcher
-     command: ["bash", "-c",
-       "dirs=(\"$2\"); for dir in \"$1\" \"$3\"; do [[ -d $dir ]] && dirs+=(\"$dir\"); done; "
--        + "exec inotifywait -m -q -e create,delete,delete_self,moved_to --format '%w|%e|%f' \"${dirs[@]}\"",
-+        // The parent-death signal stops the watch with a killed shell too.
-+        + "exec setpriv --pdeathsig TERM -- inotifywait -m -q -e create,delete,delete_self,moved_to --format '%w|%e|%f' \"${dirs[@]}\"",
-       "input-devices", root.inputDir, root.devDir, root.udevDir]
-     running: true
-     // Whatever arrived or left while no watch was set up went unseen, so read
 diff --git a/shell/services/PluginRegistry.qml b/shell/services/PluginRegistry.qml
-index 8ee4347..f67bb95 100644
+index dfac10b87..d07601b24 100644
 --- a/shell/services/PluginRegistry.qml
 +++ b/shell/services/PluginRegistry.qml
-@@ -725,6 +725,15 @@ QtObject {
+@@ -737,6 +737,15 @@ QtObject {
  
    property Process localPluginWatcher: Process {
      command: [
@@ -42,5 +25,3 @@ index 8ee4347..f67bb95 100644
        "inotifywait",
        "-m",
        "-r",
---
-2.55.0

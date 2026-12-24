@@ -71,12 +71,7 @@ verbatim	omarchy-hw-clamshell	idle -> screensaver -> lock -> wake chain
 verbatim	omarchy-brightness-keyboard	idle -> screensaver -> lock -> wake chain
 verbatim	omarchy-hyprland-monitor-clamshell	idle -> screensaver -> lock -> wake chain
 verbatim	omarchy-system-wake	idle -> screensaver -> lock -> wake chain
-exec	omarchy-screensaver	patched upstream helper (0008): idle -> screensaver -> lock -> wake chain
-exec	omarchy-launch-screensaver	patched upstream helper (0008): idle -> screensaver -> lock -> wake chain
-data	default/alacritty/screensaver.toml	per-terminal screensaver config (kitty needs none)
-data	default/foot/screensaver.ini	per-terminal screensaver config (kitty needs none)
-data	default/ghostty/screensaver	per-terminal screensaver config (kitty needs none)
-absent-data	default/kitty/screensaver	upstream has no kitty file; do not invent one
+exec	omarchy-launch-screensaver	idle -> screensaver -> lock -> wake chain
 verbatim	omarchy-menu-clipboard	M10 utility plugins
 verbatim	omarchy-clipboard-open	M10 utility plugins
 verbatim	omarchy-clipboard-paste-text	M10 utility plugins
@@ -191,3 +186,45 @@ absent	omarchy-kernel	edits /etc/default/limine as root
 linked	omarchy-system-sleep-monitor	run by omarchy-sleep-lock.service
 linked	omarchy-system-sleep-lock	run by omarchy-system-sleep-monitor
 linked	omarchy-hw-recover-internal-monitor	run by omarchy-recover-internal-monitor.service
+verbatim	omarchy-agent-logo	4.6.2: 에이전트 패널의 로고 경로
+verbatim	omarchy-audio-mv7plus	4.6.2: Shure MV7+ 마이크 DSP 패널
+verbatim	omarchy-battery-limit	4.6.2: 배터리 충전 한도
+verbatim	omarchy-bluetooth	4.6.2: 블루투스 패널
+verbatim	omarchy-cmd-editor-mimetypes	4.6.2: 기본 편집기 MIME 연결
+verbatim	omarchy-cmd-terminal-cwd	4.6.2: 활성 터미널의 작업 디렉터리
+verbatim	omarchy-device-touchpad	4.6.2: 터치패드 켜기/끄기
+verbatim	omarchy-device-touchscreen	4.6.2: 터치스크린 켜기/끄기
+verbatim	omarchy-hw-match-device-tree	4.6.2: device tree 하드웨어 판별
+verbatim	omarchy-hyprland-animations-off	4.6.2: 애니메이션 꺼짐 판별
+verbatim	omarchy-hyprland-monitor-identity	4.6.2: 모니터 식별
+verbatim	omarchy-hyprland-monitor-layout	4.6.2: 모니터 배치
+verbatim	omarchy-hyprland-monitor-persist	4.6.2: 모니터 설정 저장
+verbatim	omarchy-hyprland-monitor-resolution	4.6.2: 모니터 해상도
+verbatim	omarchy-hyprland-monitor-rotate	4.6.2: 모니터 회전
+verbatim	omarchy-icons-current	4.6.2: 현재 아이콘 세트
+verbatim	omarchy-icons-extras	4.6.2: 사용자 git 아이콘 세트 목록
+verbatim	omarchy-icons-install	4.6.2: git 아이콘 세트 설치
+verbatim	omarchy-icons-list	4.6.2: 아이콘 세트 목록
+verbatim	omarchy-icons-preview	4.6.2: 아이콘 세트 미리보기
+verbatim	omarchy-icons-remove	4.6.2: 사용자 아이콘 세트 삭제
+verbatim	omarchy-icons-set	4.6.2: 아이콘 세트 적용
+verbatim	omarchy-icons-switcher	4.6.2: 아이콘 세트 선택기
+verbatim	omarchy-icons-update	4.6.2: 사용자 아이콘 세트 갱신
+verbatim	omarchy-launch-manual	4.6.2: 메뉴의 설명서 열기
+verbatim	omarchy-launch-terminal	4.6.2: 같은 작업 디렉터리에서 터미널 실행
+verbatim	omarchy-locale-session	4.6.2: omarchy-language 가 source 하는 로케일 함수
+verbatim	omarchy-network-wifi	4.6.2: Wi-Fi 패널
+verbatim	omarchy-refresh-dock	4.6.2: dock 설정 초기화(shell.json 백업)
+verbatim	omarchy-region	4.6.2: 설치 리전 조회
+verbatim	omarchy-region-cn	4.6.2: 중국 리전 판별 가드
+verbatim	omarchy-region-global	4.6.2: 글로벌 리전 판별 가드
+verbatim	omarchy-runs-hyprsunset	4.6.2: hyprsunset 실행 여부
+verbatim	omarchy-theme-available	4.6.2: 테마가 이 기기에 제공되는지
+verbatim	omarchy-theme-bg-generate	4.6.2: 테마 색으로 배경 생성
+verbatim	omarchy-theme-icon-palette	4.6.2: 테마에서 아이콘 색 도출
+verbatim	omarchy-theme-set-herdr-app	4.6.2: Herdr 앱 테마 동기화
+verbatim	omarchy-theme-set-icons	4.6.2: 아이콘을 테마 색으로 그리기
+verbatim	omarchy-theme-set-qt	4.6.2: Qt 앱 아이콘 테마
+verbatim	omarchy-tray-context-menu	4.6.2: 트레이 항목 컨텍스트 메뉴
+data	default/hypr/monitor-settings.lua	4.6.2
+data	applications/omarchy-launch-editor.desktop	4.6.2

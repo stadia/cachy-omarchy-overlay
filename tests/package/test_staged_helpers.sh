@@ -69,17 +69,16 @@ pkgbuild=$(<"$REPO_ROOT/packages/cachy-omarchy-shell/PKGBUILD")
 deps=$(sed -n '/^depends=(/,/)/p' "$REPO_ROOT/packages/cachy-omarchy-shell/PKGBUILD")
 assert_contains "$deps" "socat" "socat is in depends"
 assert_contains "$pkgbuild" "imagemagick:" "imagemagick is an optdepend"
-assert_contains "$pkgbuild" "ttfx:" "ttfx is an optdepend"
-grep -qP "^\s*'?ttfx'?\s*$" <<<"$pkgbuild" && x=1 || x=0
-assert_eq "$x" "0" "ttfx is not in depends (AUR only; pacman -U cannot resolve it)"
+assert_contains "$deps" "'cachy-omarchy-screensaver'" "the screensaver package is in depends"
 
-# The five first-party plugins stay default-enabled and kept loaded.
+# The first-party plugins stay default-enabled and kept loaded; since 4.6 the
+# emoji and reminder overlays load on demand instead.
 shell_json="$REPO_ROOT/overlay/defaults/shell.json"
 grep -q '"disabledPlugins"' "$shell_json" && x=1 || x=0
 assert_eq "$x" "0" "shell.json has no disabledPlugins"
 assert_eq "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["plugins"])' "$shell_json")" "[]" \
   "shell.json plugins is []"
-for p in clipboard emojis image-picker reminders osd; do
+for p in clipboard image-picker osd; do
   m=$root/shell/plugins/$p/manifest.json
   assert_file_exists "$m" "manifest exists: omarchy.$p"
   if [[ -f $m ]]; then

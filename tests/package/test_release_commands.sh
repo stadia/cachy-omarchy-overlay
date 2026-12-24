@@ -11,7 +11,8 @@ unset COO_PACMAN_BIN COO_PACMAN_LOG COO_SUDO_BIN COO_VERCMP_BIN COO_ROLLBACK_SMO
 root=$COO_TEST_SANDBOX/repo
 fake=$COO_TEST_SANDBOX/fake
 build=$COO_TEST_SANDBOX/build
-mkdir -p "$root/packages/cachy-omarchy-shell" "$root/packages/cachy-omarchy-overlay" "$fake"
+mkdir -p "$root/packages/cachy-omarchy-shell" "$root/packages/cachy-omarchy-overlay" \
+  "$root/packages/cachy-omarchy-screensaver" "$fake"
 cp -a "$REPO_ROOT/bin" "$root/bin"
 cat >"$root/upstream.lock" <<'EOT'
 OMARCHY_VERSION=4.0.4
@@ -19,6 +20,8 @@ OMARCHY_COMMIT=1111111111111111111111111111111111111111
 EOT
 printf 'pkgver=4.0.4\npkgrel=2\n' >"$root/packages/cachy-omarchy-shell/PKGBUILD"
 printf 'pkgver=0.3.0\npkgrel=1\n' >"$root/packages/cachy-omarchy-overlay/PKGBUILD"
+printf 'pkgver=1.3.1\npkgrel=1\n' >"$root/packages/cachy-omarchy-screensaver/PKGBUILD"
+ss_now=cachy-omarchy-screensaver-1.3.1-1-x86_64.pkg.tar.zst
 shell_now=cachy-omarchy-shell-4.0.4-2-any.pkg.tar.zst
 overlay_now=cachy-omarchy-overlay-0.3.0-1-any.pkg.tar.zst
 
@@ -31,7 +34,8 @@ name=$(basename "$PWD")
 ver=$(grep -m1 '^pkgver=' PKGBUILD | cut -d= -f2)
 rel=$(grep -m1 '^pkgrel=' PKGBUILD | cut -d= -f2)
 mkdir -p "$PKGDEST"
-printf '%s\n' "$name-$ver-$rel" >"$PKGDEST/$name-$ver-$rel-any.pkg.tar.zst"
+arch=any; [[ $name != *-screensaver ]] || arch=x86_64
+printf '%s\n' "$name-$ver-$rel" >"$PKGDEST/$name-$ver-$rel-$arch.pkg.tar.zst"
 [[ ${COO_FAKE_EXTRA:-0} != 1 ]] || : >"$PKGDEST/extra.pkg.tar.zst"
 EOT
 cat >"$fake/bsdtar" <<'EOT'
@@ -44,20 +48,13 @@ if [[ ${1:-} == -Q ]]; then
   case ${2:-} in
     cachy-omarchy-shell) [[ -n ${COO_FAKE_Q_SHELL:-} ]] || exit 1; printf '%s %s\n' "$2" "$COO_FAKE_Q_SHELL" ;;
     cachy-omarchy-overlay) [[ -n ${COO_FAKE_Q_OVERLAY:-} ]] || exit 1; printf '%s %s\n' "$2" "$COO_FAKE_Q_OVERLAY" ;;
-    ttfx) [[ -n ${COO_FAKE_Q_TTFX:-} ]] || exit 1; printf '%s %s\n' "$2" "$COO_FAKE_Q_TTFX" ;;
+    cachy-omarchy-screensaver) [[ -n ${COO_FAKE_Q_SS:-} ]] || exit 1; printf '%s %s\n' "$2" "$COO_FAKE_Q_SS" ;;
     *) exit 1 ;;
   esac
   exit 0
 fi
 printf '%s\n' "$*" >>"$COO_PACMAN_LOG"
 EOF
-# Exported for the whole file: install-packages must never reach a real paru.
-cat >"$fake/paru" <<'EOF'
-#!/usr/bin/env bash
-printf '%s\n' "$*" >>"$COO_PARU_LOG"
-exit "${COO_FAKE_PARU_STATUS:-0}"
-EOF
-export COO_PARU_BIN=$fake/paru COO_PARU_LOG=$COO_TEST_SANDBOX/paru.log
 cat >"$fake/sudo" <<'EOF'
 #!/usr/bin/env bash
 printf 'sudo %s\n' "$*" >>"$COO_SUDO_LOG"
@@ -101,6 +98,7 @@ code=0; out=$(run_build) || code=$?
 assert_eq "$code" "0" "build succeeds"
 assert_file_exists "$build/$shell_now" "build writes the current shell artifact"
 assert_file_exists "$build/$overlay_now" "build writes the current overlay artifact"
+assert_file_exists "$build/$ss_now" "build writes the current screensaver artifact"
 assert_eq "$(cat "$build/cachy-omarchy-shell-4.0.3-1-any.pkg.tar.zst")" "old" "build keeps older artifacts for rollback"
 [[ -e ${XDG_STATE_HOME:?}/cachy-omarchy ]] && state=1 || state=0
 assert_eq "$state" "0" "build writes no state directory"
@@ -118,7 +116,7 @@ for mode in BUILD AUDIT EXTRA; do
 done
 assert_contains "$out" "ambiguous build artifacts" "extra artifact is reported as ambiguous"
 
-# 두 패키지가 모두 통과해야 게시한다: 실패가 overlay 에만 있어도 아무것도 게시되지 않는다.
+# 모든 패키지가 통과해야 게시한다: 실패가 overlay 에만 있어도 아무것도 게시되지 않는다.
 for mode in BUILD AUDIT; do
   case $mode in BUILD) only=COO_FAKE_BUILD_FAIL_ONLY ;; AUDIT) only=COO_FAKE_AUDIT_FAIL_ONLY ;; esac
   fresh=$COO_TEST_SANDBOX/build-overlay-$mode
@@ -170,49 +168,39 @@ reset_logs; code=0; out=$(run_tests "$build") || code=$?
 assert_eq "$code" "0" "test-packages passes on a green runner"
 assert_contains "$out" "package tests passed" "test-packages reports success"
 
-# --- install-packages: 현재 두 아티팩트만 설치한다 ---
+# --- install-packages: 현재 세 아티팩트만 설치한다 ---
 run_install() {
   COO_REPO_ROOT="$root" COO_BUILD_DIR="$1" COO_PACMAN_BIN="$fake/pacman" \
     COO_PACMAN_LOG="$paclog" "$root/bin/install-packages" --install 2>&1
 }
 partial=$COO_TEST_SANDBOX/partial-build
-mkdir -p "$partial"; cp "$build/$shell_now" "$partial/"
+mkdir -p "$partial"; cp "$build/$shell_now" "$build/$ss_now" "$partial/"
 reset_logs; code=0; out=$(run_install "$partial") || code=$?
 assert_eq "$code" "1" "install missing overlay fails"
 assert_contains "$out" "build artifact missing: $overlay_now" "install names the missing artifact"
 assert_eq "$(wc -l <"$paclog")" "0" "install missing overlay invokes no pacman"
 reset_logs; code=0; out=$(run_install "$build") || code=$?
 assert_eq "$code" "0" "install succeeds"
-assert_eq "$(cat "$paclog")" "-U $build/$shell_now $build/$overlay_now" "install passes exactly the current pair"
-# ttfx (AUR) is installed with paru when missing; it never fails the install.
-assert_eq "$(cat "$COO_PARU_LOG")" "-S --needed --nocheck --noprovides ttfx" "install gets a missing ttfx with paru"
-: >"$COO_PARU_LOG"; code=0; out=$(COO_FAKE_Q_TTFX=0.5.1-1 run_install "$build") || code=$?
-assert_eq "$code:$(cat "$COO_PARU_LOG")" "0:" "install leaves an installed ttfx alone"
-code=0; out=$(COO_FAKE_PARU_STATUS=1 run_install "$build") || code=$?
-assert_eq "$code" "0" "a failed ttfx install does not fail the packages"
-assert_contains "$out" "retry: paru -S --needed --nocheck --noprovides ttfx" "a failed ttfx install says how to retry"
-code=0; out=$(COO_PARU_BIN="$fake/no-paru" run_install "$build") || code=$?
-assert_eq "$code" "0" "install works without paru"
-assert_contains "$out" "paru not found" "a missing paru is reported"
+assert_eq "$(cat "$paclog")" "-U $build/$ss_now $build/$shell_now $build/$overlay_now" "install passes exactly the current three"
 # The path a user takes: no COO_PACMAN_BIN, so sudo and pacman come from PATH.
 run_user_install() {
-  : >"$sudolog"; : >"$COO_PARU_LOG"
+  : >"$sudolog"
   COO_REPO_ROOT="$root" COO_BUILD_DIR="$build" COO_SUDO_LOG="$sudolog" PATH="$fake:$PATH" \
     "$root/bin/install-packages" --install 2>&1
 }
 code=0; out=$(run_user_install) || code=$?
 assert_eq "$code" "0" "install as normal user succeeds"
-assert_eq "$(cat "$sudolog")" "sudo pacman -U $build/$shell_now $build/$overlay_now" "install elevates only the pacman transaction"
-assert_eq "$(cat "$COO_PARU_LOG")" "-S --needed --nocheck --noprovides ttfx" "install as normal user runs paru without sudo"
+assert_eq "$(cat "$sudolog")" "sudo pacman -U $build/$ss_now $build/$shell_now $build/$overlay_now" "install elevates only the pacman transaction"
 code=0; out=$(COO_FAKE_SUDO_STATUS=3 run_user_install) || code=$?
-assert_eq "$code:$(cat "$COO_PARU_LOG")" "3:" "a failed pacman transaction fails the install before ttfx"
+assert_eq "$code" "3" "a failed pacman transaction fails the install"
 code=0; out=$(COO_REPO_ROOT="$root" COO_BUILD_DIR="$build" "$root/bin/install-packages" 2>&1) || code=$?
 assert_eq "$code" "1" "install without --install refuses"
 
 # --- package-names.sh: 잘못된 메타데이터는 이유와 함께 실패한다 ---
 names_case() {
   local lock_ver=$1 shell_ver=$2 shell_rel=$3 r=$COO_TEST_SANDBOX/names-repo
-  rm -rf "$r"; mkdir -p "$r/packages/cachy-omarchy-shell" "$r/packages/cachy-omarchy-overlay"
+  rm -rf "$r"; mkdir -p "$r/packages/cachy-omarchy-shell" "$r/packages/cachy-omarchy-overlay" "$r/packages/cachy-omarchy-screensaver"
+  printf 'pkgver=1.3.1\npkgrel=1\n' >"$r/packages/cachy-omarchy-screensaver/PKGBUILD"
   printf 'OMARCHY_VERSION=%s\nOMARCHY_COMMIT=1111111111111111111111111111111111111111\n' "$lock_ver" >"$r/upstream.lock"
   printf "pkgver=%s\npkgrel=%s\n" "$shell_ver" "$shell_rel" >"$r/packages/cachy-omarchy-shell/PKGBUILD"
   printf 'pkgver=0.3.0\npkgrel=1\n' >"$r/packages/cachy-omarchy-overlay/PKGBUILD"
@@ -285,6 +273,14 @@ code=0; out=$(COO_FAKE_Q_SHELL=4.0.10-1 COO_FAKE_Q_OVERLAY=0.3.0-1 COO_REPO_ROOT
   COO_SUDO_LOG="$sudolog" PATH="$fake:$PATH" "$root/bin/rollback" 2>&1) || code=$?
 assert_eq "$code" "0" "rollback as normal user succeeds"
 assert_eq "$(cat "$sudolog")" "sudo pacman -U $rb/cachy-omarchy-shell-4.0.9-1-any.pkg.tar.zst $rb/cachy-omarchy-overlay-0.2.0-1-any.pkg.tar.zst" "rollback elevates only the pacman transaction"
+
+# The screensaver has its own arch and version, and may not be installed.
+for f in 1.3.0-1 1.3.1-1; do : >"$rb/cachy-omarchy-screensaver-$f-x86_64.pkg.tar.zst"; done
+reset_logs; code=0
+out=$(COO_FAKE_Q_SHELL=4.0.10-1 COO_FAKE_Q_OVERLAY=0.3.0-1 COO_FAKE_Q_SS=1.3.1-1 run_rollback) || code=$?
+assert_eq "$code:$(cat "$paclog")" "0:-U $rb/cachy-omarchy-shell-4.0.9-1-any.pkg.tar.zst $rb/cachy-omarchy-overlay-0.2.0-1-any.pkg.tar.zst $rb/cachy-omarchy-screensaver-1.3.0-1-x86_64.pkg.tar.zst" \
+  "rollback takes an older screensaver too"
+rm "$rb"/cachy-omarchy-screensaver-*
 
 # vercmp 가 없거나 실패하면 "더 낮은 버전 없음" 으로 뭉개지 말고 크게 실패한다.
 reset_logs; code=0

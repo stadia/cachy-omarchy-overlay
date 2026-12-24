@@ -7,13 +7,13 @@
 | 항목 | 값 |
 | --- | --- |
 | Repository | https://github.com/basecamp/omarchy.git |
-| Version | 4.5.0 |
-| Tag | v4.5.0 |
-| Commit | `ac2690cd7be4f47e4a255f5e2e78d904d436b068` |
+| Version | 4.6.2 |
+| Tag | v4.6.2 |
+| Commit | `ce72105dcd52e2708d291c824a55683700d11928` |
 | Channel | stable |
 | Source license | MIT (Copyright David Heinemeier Hansson) |
-| Known compatibility patches | `0001-stop-plugin-watcher-on-shell-exit.patch` (Quickshell `Io.Process` orphan cleanup, `docs/RUNTIME_STARTUP.md` §"역사 기록"), `0002-cancel-polkit-flow-before-session-lock.patch` (Polkit 인증 흐름을 세션 잠금 전에 취소), `0003-adapt-menu-keybindings-to-cachy-hyprland.patch` (`omarchy-menu-keybindings` 를 CachyOS Hyprland 설정에 맞춤), `0004-load-helpers-before-toggles.patch` (창 효과 토글이 쓰는 helpers 를 `toggles.lua` 가 직접 로드), `0005-convert-saved-layouts-before-default-change.patch` (4.0.5 레이아웃 파일을 기본값 변경 전에 변환), `0006-offer-only-generated-locales.patch` (생성된 로케일의 언어만 표시), `0007-leave-foreign-locks-and-retry-lock-warning.patch` (다른 프로그램이 이미 잠근 세션에는 셸 잠금을 요청하지 않고, 잠금 실패 알림을 다시 시도), `0008-skip-screensaver-without-ttfx-and-draw-default-text.patch` (`ttfx` 가 없으면 스크린세이버를 띄우지 않고, 사용자 문구 파일이 없거나 `ttfx` 가 그리지 못하면 패키지의 `CACHYOS` 문구를 그림), `0009-recover-stranded-lock-without-open-takeover.patch` (잠근 채 죽은 셸의 잠금을 새 셸이 이어받는 동안만 Hyprland 의 잠금 넘겨받기를 허용) |
-| Last tested CachyOS environment | CachyOS, kernel 7.3.9-2-cachyos, Hyprland 0.57.2, Quickshell 0.3.2, Qt 6.12.1. `omarchy`/`omarchy-settings` 미설치. 2026-12-24 `bin/update-upstream --to 4.5.0` 로 핀을 옮기고 재빌드 후 테스트 58개 중 52개 통과·6개 skip(라이브 Wayland)·0개 실패. 헤드리스 sway + 가짜 Hyprland IPC(임시 HOME)에서 셸 기동·바·배경·메뉴·한국어 표시를 화면 캡처로 확인했고, Hyprland 0.57.2 `--verify-config` 로 toggle·레이아웃 체인이 `config ok`. 실제 Hyprland 세션 실측(`COO_RUN_LIVE=1`)과 화면 잠금은 아직. |
+| Known compatibility patches | `0001-stop-plugin-watcher-on-shell-exit.patch` (Quickshell `Io.Process` orphan cleanup, `docs/RUNTIME_STARTUP.md` §"역사 기록"), `0002-cancel-polkit-flow-before-session-lock.patch` (Polkit 인증 흐름을 세션 잠금 전에 취소), `0003-adapt-menu-keybindings-to-cachy-hyprland.patch` (`omarchy-menu-keybindings` 를 CachyOS Hyprland 설정에 맞춤), `0004-load-helpers-before-toggles.patch` (창 효과 토글이 쓰는 helpers 를 `toggles.lua` 가 직접 로드), `0005-convert-saved-layouts-before-default-change.patch` (4.0.5 레이아웃 파일을 기본값 변경 전에 변환), `0006-offer-only-generated-locales.patch` (생성된 로케일의 언어만 표시), `0007-leave-foreign-locks-and-retry-lock-warning.patch` (다른 프로그램이 이미 잠근 세션에는 셸 잠금을 요청하지 않고, 잠금 실패 알림을 다시 시도), `0009-recover-stranded-lock-without-open-takeover.patch` (잠근 채 죽은 셸의 잠금을 새 셸이 이어받는 동안만 Hyprland 의 잠금 넘겨받기를 허용) |
+| Last tested CachyOS environment | CachyOS, kernel 7.4.0-3-cachyos, Hyprland 0.57.2, Quickshell 0.3.2, Qt 6.12.1. 2026-12-24 핀을 v4.6.2 로 옮기고 재빌드 후 테스트 61개 중 55개 통과·6개 skip(라이브 Wayland)·0개 실패. 헤드리스 sway 에서 셸 기동, 메뉴, 모니터 패널, 스크린세이버를 확인했다. 실제 Hyprland 세션 설치·실측은 아직 하지 않았다. |
 
 이전 핀(`v4.0.5`, `94a8fbc2d`)에 대한 실측 기록은 위 표를 이 핀으로 갱신하기
 전 git 히스토리에 남아 있다.
@@ -46,7 +46,7 @@ commit. The list of upstream helpers the closure scanner trusts is not stored:
 
 ## Components packaged (M1–M5; `pacman -U` 실설치는 2026-08-17 검증됨 — `docs/RUNTIME_STARTUP.md` §12)
 
-두 패키지로 나뉜다. `cachy-omarchy-shell` 은 핀된 업스트림 트리를, `cachy-omarchy-overlay`
+세 패키지로 나뉜다. `cachy-omarchy-screensaver` 는 업스트림 `omarchy-screensaver` 1.3.1(MIT, https://github.com/omacom/omarchy-screensaver)을 소스에서 빌드한다. `cachy-omarchy-shell` 은 핀된 업스트림 트리를, `cachy-omarchy-overlay`
 는 CachyOS 통합(공개 명령·compat 적응 카피·기본값·uwsm 세션 드롭인)을 소유한다. 서로 다른 산출물이며
 `cachy-omarchy-overlay` 가 `depends=('cachy-omarchy-shell>=4.5.0' 'bash')` 로 전자에 의존한다.
 실측: `tests/runtime/test_installed_tree.sh` (M5) — 두 아티팩트를 겹쳐 추출해 설치된

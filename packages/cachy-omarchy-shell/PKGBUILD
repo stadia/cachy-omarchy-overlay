@@ -1,7 +1,7 @@
 # Maintainer: Cachy Omarchy Overlay
 pkgname=cachy-omarchy-shell
-pkgver=4.5.0
-pkgrel=7
+pkgver=4.6.2
+pkgrel=1
 pkgdesc='Pinned Omarchy Quattro shell runtime for CachyOS (no omarchy-settings)'
 arch=('any')
 url='https://github.com/basecamp/omarchy'
@@ -50,7 +50,7 @@ license=('MIT')
 #   오버레이는 큐레이팅된 데스크톱을 출하하며, 메뉴·패널 항목이 설치 직후
 #   동작하지 않는 상태를 기본값으로 두지 않는다. 클로저 스캐너는 OPT 를
 #   depends·optdepends 어느 쪽으로도 만족시킬 수 있다(closure_check.py:1074).
-#   AUR class(ttfx/dropbox-cli/omasnap-bin/owe)는 여전히 depends 에
+#   AUR class(dropbox-cli/omasnap-bin/owe)는 여전히 depends 에
 #   둘 수 없다 — pacman -U 가 리포/설치된 패키지로만 해결한다(bin/install-packages).
 depends=('quickshell' 'hyprland' 'uwsm' 'inotify-tools' 'libvips' 'procps-ng'
          'psmisc' 'jq' 'wl-clipboard' 'wtype' 'wireplumber' 'pipewire' 'pipewire-pulse'
@@ -62,7 +62,11 @@ depends=('quickshell' 'hyprland' 'uwsm' 'inotify-tools' 'libvips' 'procps-ng'
          'tmux' 'foot' 'brightnessctl' 'ddcutil' 'lsp-plugins-lv2' 'socat'
          'bluez-utils' 'desktop-file-utils' 'gtk-update-icon-cache' 'hyprpicker'
          'iw' 'mpv' 'networkmanager' 'pacman-contrib' 'power-profiles-daemon'
-         'usbutils')
+         'usbutils'
+         # 4.6: 테마의 dconf 조회, 암호화 드라이브 잠금 해제, 트레이 메뉴 위치.
+         'dconf' 'udisks2' 'xorg-xrandr'
+         # 4.6 스크린세이버 본체. 리포에도 AUR 에도 없어 이 저장소가 빌드한다.
+         'cachy-omarchy-screensaver')
 # /usr/bin/omarchy-* 를 공식 omarchy 패키지와 같은 이름으로 소유한다. 상호
 # 배타가 의도다. provides 는 하지 않는다 — Omarchy 전체를 제공하지 않는다.
 conflicts=('omarchy')
@@ -77,15 +81,11 @@ optdepends=(
   # AUR 에도 제공자가 없는 UNPACKAGED 다. 어디에도 선언할 수 없다; 없으면 그
   # 헬퍼 하나만 조용히 동작하지 않는다(tests/data/command-packages.tsv 참고).
   #
-  # 아래 AUR class 4건은 리포엔 없고 AUR 에만 존재한다(각 AUR RPC info 로 실측).
+  # 아래 AUR class 3건은 리포엔 없고 AUR 에만 존재한다(각 AUR RPC info 로 실측).
   # pacman -U 는 depends 를 리포/설치된 패키지로만 해결하므로
   # (bin/install-packages) depends 에 넣으면 우리 패키지 자체가 설치
   # 불가해진다 — 그래서 HARD 성격이라도 optdepends 에 둔다:
-  # ttfx 는 리포 무결과(pacman -Ss ttfx 0건, 2026-08-23 실측) — AUR 전용이라
-  # depends 에 둘 수 없다. 부재는 crash 가
-  # 아니다: omarchy-launch-screensaver 첫 줄의 omarchy-cmd-missing 가드가
-  # exit 1 로 흡수한다. 업스트림이 4.5.0 에서 뺀 가드를 패치 0008 이 되살린다.
-  'ttfx: AUR — 스크린세이버 효과 렌더러(omarchy-screensaver 본체). 없으면 스크린세이버만 조용히 뜨지 않는다'
+  'kitty: omarchy-cmd-terminal-cwd 의 kitty 작업 디렉터리 조회'
   'discord: Discord 커뮤니티 실행 메뉴 항목'
   'dropbox-cli: AUR — Dropbox 패널 대상 애플리케이션'
   'ffmpeg: 화면 녹화 인코딩'
@@ -103,7 +103,7 @@ optdepends=(
   'wf-recorder: gpu-screen-recorder 를 쓸 수 없는 GPU 의 화면 녹화'
   'zbar: QR/바코드 스캔 메뉴 항목'
 )
-_commit='ac2690cd7be4f47e4a255f5e2e78d904d436b068'
+_commit='ce72105dcd52e2708d291c824a55683700d11928'
 
 # Maintained runtime patches (PATCHES.md) are ordinary makepkg sources:
 # makepkg checks their sha256sums (`updpkgsums` refreshes them) and fails the
@@ -116,7 +116,6 @@ _patches=(
   '0005-convert-saved-layouts-before-default-change.patch'
   '0006-offer-only-generated-locales.patch'
   '0007-leave-foreign-locks-and-retry-lock-warning.patch'
-  '0008-skip-screensaver-without-ttfx-and-draw-default-text.patch'
   '0009-recover-stranded-lock-without-open-takeover.patch'
 )
 
@@ -127,14 +126,13 @@ else
 fi
 source=("$_omarchy_src" "${_patches[@]}")
 sha256sums=('SKIP'
-            '173f0fe9ed2cef8edd4522ccc83e2e796f37376d726b03fcf283658ddaf2bae3'
-            'a76d0ad12562b9616cd319f9c4cf54774c0feaba0c3925c35cb9f8b7cc3b93e5'
-            '66ed870b47103b8e680c40528ff0fe888c9eca7f3c3d9f49af068a64e3fe7e55'
+            '6e347712f4086c65187b604c94b1dd7f6fba31741a9116374ef46c3e1c47ca23'
+            'c39a148fee5b44e1976f69d022e0944cdb9ba6afe7a3ba88407619aa5143133a'
+            '3c8ad2d0c0f476d55b20e39eda74264b8584752a6dfe20ec12c5e0b5c79327d8'
             'ba7b04fdc762fe70c8e8db57b6c1d28d3f9f887435cadeac49281a040810fe9e'
             'ec91f5a4569f787a0591153ce204fac8bf32ae806b0f6b180d0c9dcc05ccbbfa'
-            'd92df7471d3d5c4c9428f4707e427382fed1dc364f92121f1ee434d3406db7fd'
+            'eecdaeb3b180915c61b745114bd12b18b60c4a37627c4c6d0a2f56b59f326546'
             '4add575bb6b0afc08366037d198db82298831cdd0feb6fc60e0ff7796f27fece'
-            'ce83c4302affb4f945075bd26dec6f06aa7cc627a8dfe7234b4729087ee6d971'
             '1c751230268497cb1749591b0f0d3eff2bd77be7ab138e1490166a38a866fde2')
 
 prepare() {

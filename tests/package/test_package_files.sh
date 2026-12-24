@@ -71,7 +71,7 @@ assert_eq "$duplicates" "" "staged QML binds no object member twice"
 # 없어 exit 143 으로 즉사하고 QML 엔진 teardown 이 아예 돌지 않는다(실측,
 # docs/RUNTIME_STARTUP.md). 커널 parent-death 신호가 실제 보증이다.
 assert_contains "$registry_qml" '"--pdeathsig"' "staged watcher arms the kernel parent-death signal"
-assert_contains "$(cat "$root/shell/Commons/InputDevices.qml")" "exec setpriv --pdeathsig TERM -- inotifywait" \
+assert_contains "$(cat "$root/shell/Commons/InputDevices.qml")" 'command: ["setpriv", "--pdeathsig", "TERM", "bash"' \
   "staged input-device watcher arms the parent-death signal"
 polkit_qml=$(cat "$root/shell/plugins/polkit/PolkitAgent.qml")
 assert_contains "$polkit_qml" "function cancelForSessionLock()" "staged polkit lock cancellation API"
@@ -104,7 +104,7 @@ if command -v jq >/dev/null; then
   staged_shell_json=$root/config/omarchy/shell.json
   assert_eq "$(jq -r '.version' "$staged_shell_json")" "1" "staged shell.json version: 1"
   total=$(jq -r '.bar.layout | map(length) | add' "$staged_shell_json")
-  assert_eq "$total" "15" "staged shell.json ships the upstream 15-widget layout"
+  assert_eq "$total" "17" "staged shell.json ships the upstream 17-widget layout"
   assert_eq "$(jq -r 'has("disabledPlugins")' "$staged_shell_json")" "false" \
     "staged shell.json disables no plugins"
   assert_eq "$(jq -r '.bar.layout.left[0].id' "$staged_shell_json")" "omarchy.menu" \

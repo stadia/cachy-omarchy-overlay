@@ -40,12 +40,12 @@ version_cmp() {
 # Prints the newest build/ artifact of $1 older than the installed version,
 # or nothing when there is none.
 previous_artifact() {
-  local pkg=$1 installed f ver cmp best="" best_ver=""
+  local pkg=$1 arch=${2:-any} installed f ver cmp best="" best_ver=""
   installed=$("${query_cmd[@]}" -Q "$pkg") || fail "$pkg is not installed (or pacman failed; see its message above)"
   installed=${installed#"$pkg "}
-  for f in "$build_dir/$pkg"-*-any.pkg.tar.zst; do
+  for f in "$build_dir/$pkg"-*-"$arch".pkg.tar.zst; do
     [[ -f $f ]] || continue
-    ver=${f##*/}; ver=${ver#"$pkg-"}; ver=${ver%-any.pkg.tar.zst}
+    ver=${f##*/}; ver=${ver#"$pkg-"}; ver=${ver%-"$arch".pkg.tar.zst}
     # Command substitutions do not inherit errexit; propagate explicitly.
     cmp=$(version_cmp "$ver" "$installed") || exit 1
     (( cmp < 0 )) || continue
@@ -67,6 +67,12 @@ for pkg in cachy-omarchy-shell cachy-omarchy-overlay; do
     printf 'note: no older %s in build/; keeping the installed version\n' "$pkg"
   fi
 done
+# The screensaver has been a package only since the Omarchy 4.6 pin, and an
+# older shell does not need it, so a system without it is not an error.
+if "${query_cmd[@]}" -Q cachy-omarchy-screensaver >/dev/null 2>&1; then
+  artifact=$(previous_artifact cachy-omarchy-screensaver x86_64)
+  [[ -z $artifact ]] || targets+=("$artifact")
+fi
 (( ${#targets[@]} )) || fail 'nothing older in build/ to roll back to'
 
 "${pacman_cmd[@]}" -U "${targets[@]}"

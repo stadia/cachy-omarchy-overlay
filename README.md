@@ -20,11 +20,12 @@ Two Arch packages are produced.
 
 | Package | Version | Role |
 |---|---|---|
-| `cachy-omarchy-shell` | 4.5.0-7 | The pinned Omarchy Quattro shell runtime (Quickshell tree, `omarchy-settings` excluded) |
+| `cachy-omarchy-shell` | 4.6.2-1 | The pinned Omarchy Quattro shell runtime (Quickshell tree, `omarchy-settings` excluded) |
 | `cachy-omarchy-overlay` | 1.0.2-11 | The CachyOS integration layer (wrapper commands, Hyprland bindings, defaults) |
+| `cachy-omarchy-screensaver` | 1.3.1-1 | Upstream's native `omarchy-screensaver`, built from source with the CACHYOS text |
 
-The upstream pin is managed by `upstream.lock` (currently `basecamp/omarchy @ v4.5.0`,
-`ac2690c`).
+The upstream pin is managed by `upstream.lock` (currently `basecamp/omarchy @ v4.6.2`,
+`ce72105`).
 
 Three overlay setup and diagnostic commands are installed into `/usr/bin`:
 
@@ -115,7 +116,7 @@ warns about a leftover block. The tools never edit or delete either file.
 ## Session lifecycle
 
 The idle → screensaver → lock → wake chain is packaged: the idle timer launches
-the terminal screensaver, and a later timer locks the screen, which closes the
+the screensaver, and a later timer locks the screen, which closes the
 screensaver. While locked, the display and keyboard backlight turn off (`off`);
 waking restores them (`restore`).
 There is no laptop-lid trigger in this product — upstream's lid-switch
@@ -127,12 +128,10 @@ still shipped and still reachable, just transitively, through the same
 `up`/`down`/`cycle` are upstream media-key (XF86Kbd*) bindings this overlay
 does not ship.
 
-Optional: the idle screensaver needs `ttfx` (AUR), with Alacritty, Foot, Ghostty
-or Kitty as the default terminal. Without them the
-screensaver does not start; locking still works. `bin/install-packages` installs
-`ttfx` with `paru` when it is missing. The screensaver draws the text in
-`~/.config/omarchy/branding/screensaver.txt`, or CACHYOS when that file is missing or cannot be drawn. `socat`, used for
-multi-monitor placement, is already a package dependency. The clamshell/toggle
+The screensaver is its own package, `cachy-omarchy-screensaver`, which the shell
+package depends on; it needs no terminal and no `ttfx`. It draws the text in
+`~/.config/omarchy/branding/screensaver.txt`, or CACHYOS when that file is missing.
+An installed `ttfx` is no longer used. The clamshell/toggle
 seam that this chain uses only runs for `hyprland.lua` configs (see `docs/RUNTIME_STARTUP.md`).
 
 ### Lock before suspend
@@ -189,7 +188,8 @@ cp "$f" "$f.bak" && jq '
 ## Build and install
 
 The build reads the pinned upstream source from `build/omarchy`. Prepare it once
-after a fresh clone:
+after a fresh clone. Building the screensaver also needs `rust` (cargo) and
+`pkgconf`; its crates are downloaded during the build:
 
 ```bash
 source upstream.lock
@@ -200,9 +200,9 @@ git -C build/omarchy checkout --detach "$OMARCHY_COMMIT"
 Then build, test, install and set up:
 
 ```bash
-bin/build-packages           # build both packages + audit into build/
+bin/build-packages           # build the three packages + audit into build/
 bin/test-packages            # full suite against the build/ artifacts
-bin/install-packages --install   # sudo pacman -U the current pair from build/, then ttfx with paru
+bin/install-packages --install   # sudo pacman -U the current three from build/
 cachy-omarchy-init           # one-time: create bindings and user state
 ```
 
@@ -233,7 +233,7 @@ bin/update-upstream          # refresh the pin + rebuild pipeline
 bin/rollback                 # reinstall the newest older build/ artifact per package
 ```
 
-The rollback target is the next lower version present in `build/`, which may be a build that was never installed. Running rollback again steps back further; delete unwanted artifacts from `build/` to exclude them. Rollback fails as a whole if either package is not installed. Restart the shell afterwards with `omarchy-restart-shell`. If you roll back across the `omarchy-launch-shell` adoption (shell 4.0.4-6), re-run `cachy-omarchy-bindings --force` so the bindings copy matches the older package.
+The rollback target is the next lower version present in `build/`, which may be a build that was never installed. Running rollback again steps back further; delete unwanted artifacts from `build/` to exclude them. Rollback fails as a whole if the shell or overlay package is not installed; the screensaver is rolled back only when it is installed. Restart the shell afterwards with `omarchy-restart-shell`. If you roll back across the `omarchy-launch-shell` adoption (shell 4.0.4-6), re-run `cachy-omarchy-bindings --force` so the bindings copy matches the older package.
 
 0.x builds also copied every artifact into `~/.local/state/cachy-omarchy/` (`validated-builds/`, `packages/`, `*.manifest`). Nothing reads that directory any more; delete it to reclaim the space.
 

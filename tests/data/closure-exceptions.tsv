@@ -43,10 +43,8 @@ omarchy-theme-set-herdr-machines	4.5.0 신규. SSH 로 다른 Omarchy 기기의 
 omarchy-default-dictation	4.5.0 신규. 받아쓰기 백엔드를 고르고 미스테이징 `omarchy-install-dictation-*` 로 설치한다. 받아쓰기 기능 자체가 미채택이라 미룬다	backlog
 omarchy-agent-account-state	4.5.0 신규 구독 계정 전환(Claude/Codex/Grok). 922줄이 CLI 자격 증명 디렉터리를 만들고 고친다. 스테이징된 `omarchy-agent-usage-update` 는 계정 디렉터리가 있을 때만 이것을 부르는데, 그 디렉터리는 미스테이징 `omarchy-agent-account-add` 만 만든다 — 없어도 사용량 수집은 그대로다	backlog
 omarchy-agent-account-add	구독 계정 전환 묶음(omarchy-agent-account-state 행 참고). CLI 로그인을 새 디렉터리에 받는다	backlog
-omarchy-agent-account-mode	구독 계정 전환 묶음(omarchy-agent-account-state 행 참고)	backlog
 omarchy-agent-account-rename	구독 계정 전환 묶음(omarchy-agent-account-state 행 참고)	backlog
 omarchy-agent-account-use	구독 계정 전환 묶음(omarchy-agent-account-state 행 참고)	backlog
-omarchy-agent-prompt	4.5.0 agents 패널의 시작 프롬프트 버튼이 부른다. 미스테이징 omarchy-agent(이 표의 행)에 프롬프트를 넘기는 래퍼라 그것과 함께 정한다. 없으면 그 버튼만 동작하지 않는다	backlog
 omarchy-pkg-add	4.5.0 부터 omarchy-default-editor 가 없는 편집기를 고르면 설치하려고 부른다. 패키지 설치는 이 오버레이가 취하지 않는 경계다 — 이미 설치된 편집기를 고르는 경로는 그대로 동작한다	never
 omarchy-install-browser	4.5.0 부터 omarchy-default-browser 가 없는 브라우저를 고르면 부른다. 패키지 설치 경계(omarchy-pkg-add 행 참고)	never
 omarchy-install-terminal	4.5.0 부터 omarchy-default-terminal 가 없는 터미널를 고르면 부른다. 패키지 설치 경계(omarchy-pkg-add 행 참고)	never
@@ -54,3 +52,19 @@ omarchy-install-editor-emacs	omarchy-default-editor 의 설치 분기. 패키지
 omarchy-install-editor-helix	omarchy-default-editor 의 설치 분기. 패키지 설치 경계(omarchy-pkg-add 행 참고)	never
 omarchy-install-editor-vscode	omarchy-default-editor 의 설치 분기. 패키지 설치 경계(omarchy-pkg-add 행 참고)	never
 omarchy-install-editor-zed	omarchy-default-editor 의 설치 분기. 패키지 설치 경계(omarchy-pkg-add 행 참고)	never
+omarchy-agent-account-remove	4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 관리. 에이전트 설치 체인(패키지·root)을 올리지 않는 경계와 같다	never
+omarchy-agent-instructions	4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 관리. 에이전트 설치 체인(패키지·root)을 올리지 않는 경계와 같다	never
+omarchy-agent-launcher	4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 관리. 에이전트 설치 체인(패키지·root)을 올리지 않는 경계와 같다	never
+omarchy-agent-make	4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 관리. 에이전트 설치 체인(패키지·root)을 올리지 않는 경계와 같다	never
+omarchy-install-ai-cli	4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 관리. 에이전트 설치 체인(패키지·root)을 올리지 않는 경계와 같다	never
+omarchy-models	4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 관리. 에이전트 설치 체인(패키지·root)을 올리지 않는 경계와 같다	never
+omarchy-models-launchers	4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 관리. 에이전트 설치 체인(패키지·root)을 올리지 않는 경계와 같다	never
+omarchy-install-browser-extensions	4.6.2: 패키지 설치·삭제는 CachyOS 의 pacman/paru 가 소유한다	never
+omarchy-boot-backend	4.6.2: 부트로더·스냅샷·초기 프로비저닝은 Omarchy 설치본 전제이며 CachyOS 부팅 구성을 바꾸지 않는다	never
+omarchy-snapshot	4.6.2: 부트로더·스냅샷·초기 프로비저닝은 Omarchy 설치본 전제이며 CachyOS 부팅 구성을 바꾸지 않는다	never
+omarchy-provision-owner	4.6.2: 부트로더·스냅샷·초기 프로비저닝은 Omarchy 설치본 전제이며 CachyOS 부팅 구성을 바꾸지 않는다	never
+omarchy-theme-set-splash	4.6.2: 부트로더·스냅샷·초기 프로비저닝은 Omarchy 설치본 전제이며 CachyOS 부팅 구성을 바꾸지 않는다	never
+omarchy-setup-security-fingerprint	4.6.2: root 로 시스템 설정(/etc, PAM, 호스트 이름)을 바꾼다. 시스템 구성은 사용자가 CachyOS 방식으로 한다	never
+omarchy-setup-security-fingerprint-enroll	4.6.2: root 로 시스템 설정(/etc, PAM, 호스트 이름)을 바꾼다. 시스템 구성은 사용자가 CachyOS 방식으로 한다	never
+omarchy-setup-security-passwordless-login	4.6.2: root 로 시스템 설정(/etc, PAM, 호스트 이름)을 바꾼다. 시스템 구성은 사용자가 CachyOS 방식으로 한다	never
+omarchy-camera	4.6.2: 튜닝 웹캠 묶음은 Surface Laptop 8·Zenbook A14(aarch64)·Anduril 전용 하드웨어다. 카메라 위젯은 튜닝이 없으면 숨는다	never

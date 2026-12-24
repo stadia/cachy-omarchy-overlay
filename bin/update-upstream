@@ -60,6 +60,7 @@ git -C "$repo_root" diff --quiet HEAD -- "${tracked[@]}" ||
 coo_current_artifacts "$repo_root" || fail 'cannot read the current package versions'
 old_shell_artifact=$COO_SHELL_ARTIFACT
 old_overlay_artifact=$COO_OVERLAY_ARTIFACT
+old_ss_artifact=$COO_SCREENSAVER_ARTIFACT
 old_pkgrel=$(grep -m1 '^pkgrel=' "$shell_pkg" | cut -d= -f2- | tr -d "'\"")
 old_head=""
 created_clone=0
@@ -78,7 +79,7 @@ fi
 # overlay always; the shell when the pin moves within one version). Park the
 # current ones so a failure can put them back.
 backup=$(mktemp -d "${TMPDIR:-/tmp}/coo-update.XXXXXX") || fail 'could not create a backup directory'
-for name in "$old_shell_artifact" "$old_overlay_artifact"; do
+for name in "$old_shell_artifact" "$old_overlay_artifact" "$old_ss_artifact"; do
   if [[ -e $build_dir/$name ]]; then cp -p "$build_dir/$name" "$backup/$name" || fail "could not back up $name"; fi
 done
 
@@ -99,7 +100,7 @@ restore() {
   else
     git -C "$omarchy_git" checkout -q --detach "$old_head" || { printf 'warn: could not return %s to %s\n' "$omarchy_git" "$old_head" >&2; problems=1; }
   fi
-  for name in $(printf '%s\n' "$old_shell_artifact" "$old_overlay_artifact" "${new_shell_artifact:-}" | awk 'NF && !seen[$0]++'); do
+  for name in $(printf '%s\n' "$old_shell_artifact" "$old_overlay_artifact" "$old_ss_artifact" "${new_shell_artifact:-}" | awk 'NF && !seen[$0]++'); do
     if [[ -e $backup/$name ]]; then
       mv -f "$backup/$name" "$build_dir/$name" || { printf 'warn: could not put back %s (kept in %s)\n' "$name" "$backup" >&2; problems=1; }
     else

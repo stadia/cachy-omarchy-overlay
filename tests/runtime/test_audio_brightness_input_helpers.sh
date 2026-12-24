@@ -128,7 +128,7 @@ assert_eq "$out" "50" "brightness-display query: 50%"
 : >"$log"
 run "$bin_src/omarchy-brightness-display" "+5%"; code=$?
 assert_eq "$code" "0" "brightness-display +5%: exit 0"
-grep -q '^brightnessctl -d intel_backlight set 55%' "$log" && x=0 || x=1
+grep -q '^brightnessctl -d intel_backlight -m set 55%' "$log" && x=0 || x=1
 assert_eq "$x" "0" "brightness-display +5%: brightnessctl set 55%"
 grep -q '^osd -i brightness -p 50' "$log" && x=0 || x=1
 assert_eq "$x" "0" "brightness-display +5%: OSD"

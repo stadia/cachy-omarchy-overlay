@@ -37,6 +37,11 @@ install -D -m644 "$src/default/fonts/omarchy/omarchy.ttf" \
 # upstream/default/ 는 바로 위 omarchy-menu.jsonc install -D 가 만든다 —
 # 이 블록은 그 뒤에 있어야 한다.
 cp -a "$src/themes" "$dest/usr/share/cachy-omarchy/upstream/"
+# 4.6: 아이콘 세트(omarchy-icons-*), 기본 편집기 MIME 처리기
+# (omarchy-cmd-editor-mimetypes).
+cp -a "$src/icons" "$dest/usr/share/cachy-omarchy/upstream/"
+install -D -m644 "$src/applications/omarchy-launch-editor.desktop" \
+  "$dest/usr/share/cachy-omarchy/upstream/applications/omarchy-launch-editor.desktop"
 cp -a "$src/default/themed" "$dest/usr/share/cachy-omarchy/upstream/default/"
 # 스피커 튜닝 템플릿. omarchy-audio-tuning on 이 $OMARCHY_PATH/default/audio 와
 # default/systemd/user/omarchy-speaker-tuning.service 를 읽는다. 패키지는
@@ -79,19 +84,10 @@ cp -a "$src/default/hypr/toggles" \
 # 여전히 CachyOS 소유다. 4.5.0: workspace-layouts 가 workspace-modes 를, 그것이
 # helpers 를 부르고, window-glassy/bar-glassy 토글이 glass 를 부른다.
 for f in bootstrap toggles paths require_all disabled-input-device workspace-layouts \
-  workspace-modes helpers glass; do
+  workspace-modes helpers glass monitor-settings; do
   install -D -m644 "$src/default/hypr/$f.lua" \
     "$dest/usr/share/cachy-omarchy/upstream/default/hypr/$f.lua"
 done
-# 스크린세이버 터미널 설정. omarchy-launch-screensaver 가
-# $OMARCHY_PATH/default/{alacritty,foot,ghostty}/screensaver* 를 --config 로
-# 넘긴다. kitty 는 --override 인자만 쓰므로 설정 파일이 없다.
-install -D -m644 "$src/default/alacritty/screensaver.toml" \
-  "$dest/usr/share/cachy-omarchy/upstream/default/alacritty/screensaver.toml"
-install -D -m644 "$src/default/foot/screensaver.ini" \
-  "$dest/usr/share/cachy-omarchy/upstream/default/foot/screensaver.ini"
-install -D -m644 "$src/default/ghostty/screensaver" \
-  "$dest/usr/share/cachy-omarchy/upstream/default/ghostty/screensaver"
 # 바·패널 위젯이 bare name 으로 부르는 업스트림 helper 를 verbatim 으로
 # 스테이징한다 (셸 래퍼가 $OMARCHY_PATH/bin 을 셸 프로세스 PATH 에 붙인다).
 # 목록은 위젯 실측에서 나왔다.
@@ -291,7 +287,6 @@ helpers=(
   # 삭제. tui-install/webapp-install 은 gum(이미 다른 staged helper 의 런타임
   # 불변) + curl + gtk-update-icon-cache.
   omarchy-launch-webapp
-  omarchy-launch-config-editor
   omarchy-launch-discord-community
   omarchy-webapp-install
   omarchy-webapp-remove
@@ -371,12 +366,9 @@ helpers=(
   # wake 끝단: idle/Service.qml:106 과 lock/Service.qml:406(runWake) 이 부른다.
   # 자체 체인은 brightness-display(기존) + brightness-keyboard + clamshell 셋뿐.
   omarchy-system-wake
-  # 스크린세이버 짝. idle/Service.qml:68 과 메뉴 system.screensaver 가
-  # launch 를 부르고, launch 가 터미널 안에서 본체를 exec 한다 — 짝으로 온다.
-  # ttfx 는 리포에 없다(AUR). 부재는 crash 가 아니라 launch 첫 줄의
-  # `omarchy-cmd-missing ttfx && exit 1` 로 흡수된다.
-  # 4.5.0 이 그 가드를 없애서 패치 0008 이 되살린다.
-  omarchy-screensaver
+  # 스크린세이버. idle/Service.qml 과 메뉴 system.screensaver 가 부른다. 4.6 부터
+  # 런처는 /usr/lib/omarchy-screensaver/ 의 네이티브 프로그램을 exec 하기만 한다
+  # (cachy-omarchy-screensaver 패키지).
   omarchy-launch-screensaver
   # 바 투명 모드 텍스트 대비색. Bar.qml:834 가
   # requestedTransparent 일 때만 부른다 — 부재 시 Process 가 조용히 실패해
@@ -404,6 +396,8 @@ helpers=(
   # /usr/share/omarchy 로 고정돼 있어 올리지 않는다(closure-exceptions.tsv).
   omarchy-i18n
   omarchy-language
+  # 4.6: omarchy-language 가 source 하는 로케일 함수 모음 (패치 0006).
+  omarchy-locale-session
   # 4.5.0 작업 공간 레이아웃과 dock. dock 은 floating 작업 공간에서만 보인다.
   omarchy-dock
   omarchy-hyprland-workspace-layout-current
@@ -435,6 +429,53 @@ helpers=(
   # 잠근 채 죽은 셸의 잠금을 새 셸이 이어받을지 판별한다(lock/Service.qml, 패치 0009, #20).
   omarchy-hyprland-session-locked
   omarchy-hyprland-session-lock-stranded
+  # ── 4.6 ──
+  # 패널이 부르는 것: 모니터(배치·해상도·회전·저장), 배터리 충전 한도, 블루투스,
+  # Wi-Fi, Shure MV7+, 트레이 항목 메뉴, 나이트라이트.
+  omarchy-hyprland-monitor-identity
+  omarchy-hyprland-monitor-layout
+  omarchy-hyprland-monitor-persist
+  omarchy-hyprland-monitor-resolution
+  omarchy-hyprland-monitor-rotate
+  omarchy-battery-limit
+  omarchy-bluetooth
+  omarchy-network-wifi
+  omarchy-audio-mv7plus
+  omarchy-tray-context-menu
+  omarchy-runs-hyprsunset
+  # toggle-touchpad/-touchscreen 과 toggle-animations 가 옮겨 간 곳.
+  omarchy-device-touchpad
+  omarchy-device-touchscreen
+  omarchy-hyprland-animations-off
+  # launch-tui 와 default-editor 가 새로 부른다.
+  omarchy-launch-terminal
+  omarchy-cmd-terminal-cwd
+  omarchy-cmd-editor-mimetypes
+  # 메뉴: dock 초기화, 설명서, 중국/글로벌 판별 가드(읽기 전용).
+  omarchy-refresh-dock
+  omarchy-launch-manual
+  omarchy-region
+  omarchy-region-cn
+  omarchy-region-global
+  # 테마 훅과 아이콘 세트. 아이콘 데이터는 위에서 icons/ 를 함께 올린다.
+  omarchy-theme-available
+  omarchy-hw-match-device-tree
+  omarchy-theme-bg-generate
+  omarchy-theme-icon-palette
+  omarchy-theme-set-herdr-app
+  omarchy-theme-set-icons
+  omarchy-theme-set-qt
+  omarchy-icons-current
+  omarchy-icons-list
+  omarchy-icons-preview
+  omarchy-icons-set
+  omarchy-icons-switcher
+  omarchy-icons-install
+  omarchy-icons-remove
+  omarchy-icons-update
+  omarchy-icons-extras
+  # 에이전트 패널이 로고 경로를 묻는다.
+  omarchy-agent-logo
 )
 
 for helper in "${helpers[@]}"; do
@@ -449,9 +490,6 @@ install -d "$dest/usr/bin"
 for helper in "${helpers[@]}"; do
   ln -sf "../share/cachy-omarchy/upstream/bin/$helper" "$dest/usr/bin/$helper"
 done
-# 스크린세이버 기본 문구(CACHYOS). 우리 파일이라 업스트림 이름과 겹치지 않는 디렉터리에 둔다.
-install -D -m644 "$defaults/screensaver.txt" \
-  "$dest/usr/share/cachy-omarchy/upstream/default/cachy-omarchy/screensaver.txt"
 # 정본 shell.json 은 overlay/defaults 에 있고 핀 커밋 업스트림 원본과 동일하다
 # (M8 원칙 0: 억제는 실측 충돌이 있을 때만). 그래도 업스트림 파일을 그냥 두지
 # 않고 우리 정본에서 설치한다 — 그래야 리베이스로 기본값이 조용히 바뀌면
