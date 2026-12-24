@@ -28,8 +28,8 @@ if [[ -f $shell_artifact ]]; then
            omarchy-menu-emoji-insert omarchy-osd omarchy-audio-output-volume \
            omarchy-audio-input-mute omarchy-brightness-keyboard-mute \
            omarchy-bar omarchy-shell-config omarchy-plugin-catalog \
-           omarchy-system-lock omarchy-apply-lock omarchy-system-logout omarchy-system-reboot \
-           omarchy-system-shutdown omarchy-hyprland-window-close-all omarchy-state \
+           omarchy-system-lock omarchy-apply-lock omarchy-system omarchy-i18n omarchy-language \
+           omarchy-hyprland-window-close-all omarchy-state \
            omarchy-audio-output-switch omarchy-audio-output-set-default \
            omarchy-audio-tuning omarchy-hw-match omarchy-restart-audio \
            omarchy-brightness-display omarchy-brightness-display-ddc \
@@ -72,7 +72,7 @@ if [[ -f $shell_artifact ]]; then
   # 단언한다. 이건 스테이징 스크립트 단언이나 "테스트가 스스로 패치해 보는"
   # 검사로는 대체되지 않는다 — 그런 검사는 PKGBUILD 의 prepare() 가 패치를
   # 적용하지 않아도 전부 통과한다. 실측 근거: 패치 도입 직후 이 파일에
-  # stopLocalPluginWatcher 가 0회 들어 있었다(docs/RUNTIME_STARTUP.md).
+  # 패치 내용이 0회 들어 있었다(docs/RUNTIME_STARTUP.md).
   # 라이브 세션이 필요 없는 아티팩트 수준 검사이므로 게이트 없이 항상 돈다.
   registry_path=usr/share/cachy-omarchy/upstream/shell/services/PluginRegistry.qml
   assert_contains "$list" "$registry_path" "shell artifact has PluginRegistry.qml"
@@ -81,14 +81,8 @@ if [[ -f $shell_artifact ]]; then
     printf 'FAIL: 아티팩트에서 PluginRegistry.qml 을 읽지 못했다: %s\n' "$registry_path"
     ASSERT_FAILURES=$((ASSERT_FAILURES + 1))
   else
-    assert_contains "$registry_qml" "stopLocalPluginWatcher" \
-      "artifact QML carries the watcher cleanup patch (prepare() applied it)"
-    assert_contains "$registry_qml" "Component.onDestruction" \
-      "artifact QML stops the watcher on QML teardown"
-    assert_contains "$registry_qml" "!registry.localPluginWatcherStopping" \
-      "artifact QML guards the watcher restart during shutdown"
     assert_contains "$registry_qml" '"--pdeathsig"' \
-      "artifact QML arms the kernel parent-death signal on the watcher"
+      "artifact QML carries the watcher cleanup patch (prepare() applied it)"
   fi
 fi
 if [[ -f $overlay_artifact ]]; then

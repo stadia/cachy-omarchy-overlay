@@ -42,6 +42,21 @@ local function stub()
   })
 end
 hl = stub()
+-- workspace-modes.lua 가 ipairs 로 도는 목록들이다. stub 은 인덱스마다 값을 주므로
+-- 빈 목록을 돌려주지 않으면 끝나지 않는다.
+hl.get_windows = function() return {} end
+hl.get_workspace_windows = function() return {} end
+hl.get_loaded_plugins = function() return {} end
+local rule_log = os.getenv("COO_HL_RULE_LOG")
+if rule_log then
+  hl.workspace_rule = function(t)
+    local f = io.open(rule_log, "a")
+    if f then
+      f:write("workspace=" .. tostring(t.workspace) .. " layout=" .. tostring(t.layout) .. "\n")
+      f:close()
+    end
+  end
+end
 local device_log = os.getenv("COO_HL_DEVICE_LOG")
 if device_log then
   hl.device = function(t)
@@ -167,6 +182,29 @@ LUA
 run_harness "$h4"; rc=$?
 assert_eq "$rc" "0" "레이아웃 파일이 있어도 설정이 죽지 않는다"
 assert_file_exists "$h4/layout-loaded" "워크스페이스 레이아웃 파일이 실행된다"
+
+# 경우 4b (4.5.0): omarchy-hyprland-workspace-layout-toggle 이 쓰는 형식
+# (o.workspace_mode{...})이 적용된다. workspace-modes.lua 나 helpers.lua 가
+# 패키지에 없으면 저장한 레이아웃이 로그인마다 조용히 사라진다.
+h4b=$COO_TEST_SANDBOX/h4b
+mkdir -p "$h4b/.local/state/omarchy/workspace-layouts"
+printf 'o.workspace_mode({ workspace = "3", mode = "scrolling" })\n' \
+  > "$h4b/.local/state/omarchy/workspace-layouts/3.lua"
+COO_HL_REQUIRE_WRAP=1 COO_REQUIRE_ERR_LOG="$h4b/require-errors.log" \
+  COO_HL_RULE_LOG="$h4b/rules.log" run_harness "$h4b"; rc=$?
+assert_eq "$rc" "0" "4.5.0 레이아웃 파일이 설정을 죽이지 않는다"
+assert_eq "$(cat "$h4b/rules.log" 2>/dev/null)" "workspace=3 layout=scrolling" \
+  "저장된 작업 공간 레이아웃이 적용된다"
+assert_eq "$(cat "$h4b/require-errors.log" 2>/dev/null)" "" "require 체인에 빠진 모듈이 없다"
+
+# 경우 4c (4.5.0): 배포하는 toggle 조각이 모두 오류 없이 로드된다. glassy 조각은
+# default.hypr.glass 를, window-* 조각은 helpers 의 o.window 를 전제한다.
+h4c=$COO_TEST_SANDBOX/h4c
+mkdir -p "$h4c/.local/state/omarchy/toggles/hypr"
+cp "$OMARCHY_ROOT"/default/hypr/toggles/*.lua "$h4c/.local/state/omarchy/toggles/hypr/"
+COO_HL_REQUIRE_WRAP=1 COO_REQUIRE_ERR_LOG="$h4c/require-errors.log" run_harness "$h4c"; rc=$?
+assert_eq "$rc" "0" "배포하는 toggle 조각이 설정을 죽이지 않는다"
+assert_eq "$(cat "$h4c/require-errors.log" 2>/dev/null)" "" "배포하는 toggle 조각이 모두 로드된다"
 
 # 경우 5 (4.0.1): 레거시 touchpad-disabled.lua / touchscreen-disabled.lua 는
 # 절대 코드로 로드하지 않는다. 업스트림 4.0.1 toggles.lua 의 exclude 와 같은

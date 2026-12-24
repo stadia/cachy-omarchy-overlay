@@ -1595,8 +1595,8 @@ keybinding invocation
 It should also report installed package versions:
 
 ```text
-Upstream Omarchy runtime: 4.0.5-1
-Overlay integration:      1.0.2-7
+Upstream Omarchy runtime: 4.5.0-1
+Overlay integration:      1.0.2-8
 ```
 
 ---

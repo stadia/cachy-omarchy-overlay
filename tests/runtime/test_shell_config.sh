@@ -15,9 +15,8 @@ command -v jq >/dev/null || { echo "skip: jq 없음"; exit 0; }
 assert_eq "$(jq -r '.version' "$SRC")" "1" "version: 1 (없으면 셸이 무시한다)"
 
 # 억제 해제: 빈 layout 도 disabledPlugins 도 없다.
-total=$(jq -r '[.bar.layout.left, .bar.layout.center, .bar.layout.right]
-               | map(length) | add' "$SRC")
-assert_eq "$total" "14" "업스트림 기본 layout 14개 위젯"
+total=$(jq -r '.bar.layout | map(length) | add' "$SRC")
+assert_eq "$total" "15" "업스트림 기본 layout 15개 위젯"
 assert_eq "$(jq -r 'has("disabledPlugins")' "$SRC")" "false" \
   "disabledPlugins 키 없음 (11개 전부 해제)"
 assert_eq "$(jq -r '.bar.layout.left[0].id' "$SRC")" "omarchy.menu" \

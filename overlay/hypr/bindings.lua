@@ -44,6 +44,10 @@ end
 -- $OMARCHY_PATH/?.lua 를 path 에 올리고 default.hypr.* 모듈 캐시를 비워
 -- 리로드마다 toggle 이 다시 실행되게 한다.
 --
+-- helpers 를 먼저 부른다: 4.5.0 의 window-opaque/window-glassy toggle 이 전역
+-- o.window 를 쓰는데 toggles.lua 는 그것을 직접 require 하지 않는다. 업스트림
+-- 설정은 toggles 앞에서 이미 helpers 를 올려 둔다.
+--
 -- 4.0.1 (보안) 계약은 업스트림 toggles.lua 가 진다: 레거시 touchpad-disabled.lua /
 -- touchscreen-disabled.lua 는 코드로 로드하지 않고(exclude), 장치 이름은
 -- <kind>-disabled-name 데이터 파일에서 읽어 hl.device 로만 전달한다.
@@ -58,6 +62,7 @@ do
   if root and root ~= "" then
     pcall(function()
       dofile(root .. "/default/hypr/bootstrap.lua")
+      require("default.hypr.helpers")
       require("default.hypr.toggles")
     end)
   end

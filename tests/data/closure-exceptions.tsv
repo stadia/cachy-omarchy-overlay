@@ -38,5 +38,20 @@ omarchy-font-set	78줄, `omarchy-hook`·이미 스테이징된 `omarchy-notifica
 omarchy-network-password	34줄, 외부 omarchy 의존 0. 활성 Wi-Fi 연결의 평문 비밀번호를 nmcli 로 읽어 stdout 에 낸다 — `omarchy-network-qr`(같은 표의 짝) 과 함께 "저장된 Wi-Fi 자격증명을 로컬 프로세스에 노출하는" 기능 쌍이라 같이 검토한다	backlog
 omarchy-network-qr	95줄, 외부 omarchy 의존 0. Wi-Fi 자격증명을 QR 코드 매트릭스로 인코딩한다 — omarchy-network-password 와 같은 자격증명 노출 쌍	backlog
 omarchy-tailscale-send	50줄, `omarchy-file-select`·이미 스테이징된 `omarchy-notification-send` 를 부른다. tailscale CLI(선택 의존) 로 Taildrop 전송을 감싼 기능으로, tailscale 관련 install/remove 헬퍼들이 이미 "패키지/설치 경로"로 DISABLED 인 것과 인접한 영역이라 이번엔 같이 미룬다	backlog
-omarchy-voxtype-config	8줄, 스테이징된 `omarchy-launch-floating-terminal-with-presentation` 과 compat 적응 카피 `omarchy-restart-shell` 을 부른다 — 호출 체인은 이미 닫혀 있다. voxtype 딕테이션 기능 자체가 아직 채택 대상이 아니라 status 짝과 함께 미룬다	backlog
-omarchy-voxtype-status	13줄, 가드로 `omarchy-cmd-missing` 을 부른다 — `omarchy-cmd-missing` 이 스테이징돼 있어 "voxtype 부재 시 idle JSON" 분기가 정상 작동한다. 이 헬퍼를 미루는 유일한 이유는 voxtype 딕테이션 기능 자체의 채택 여부가 아직 결정되지 않았다는 것뿐이다 — config 짝과 함께 미룬다	backlog
+omarchy-kernel	4.5.0 신규. Limine 의 BOOT_ORDER 를 root 로 고치고(`/etc/default/limine`) 부트 이미지를 다시 만든다. 부트로더 설정은 CachyOS 소유이며 이 오버레이가 취하지 않는 경계다. 메뉴 `update.kernel` 은 when 가드가 이 헬퍼를 불러 실패하므로 행이 숨겨진다	never
+omarchy-locale-generate	4.5.0 신규. root 로 `/etc/locale.gen` 과 로케일 아카이브를 고친다. 로케일 목록 경로가 `/usr/share/omarchy/default/i18n/locales.json` 으로 고정돼 있어(root 는 환경변수로 못 바꾼다) 우리 트리에서는 올려도 항상 실패한다. 없으면 `omarchy-language` 는 이미 생성된 로케일의 언어로만 바꿀 수 있다 — 새 로케일은 사용자가 `/etc/locale.gen` 과 `locale-gen` 으로 만든다	never
+omarchy-theme-set-herdr-machines	4.5.0 신규. SSH 로 다른 Omarchy 기기의 테마를 바꾼다. 켜야 동작하는 기능이지만 원격 기기를 조작하는 새 표면이라 채택을 따로 정한다. 없으면 `omarchy-theme-set` 이 `~/.local/state/omarchy/theme-set-herdr-machines.log` 에 한 줄을 남길 뿐이다	backlog
+omarchy-default-dictation	4.5.0 신규. 받아쓰기 백엔드를 고르고 미스테이징 `omarchy-install-dictation-*` 로 설치한다. 받아쓰기 기능 자체가 미채택이라 미룬다	backlog
+omarchy-agent-account-state	4.5.0 신규 구독 계정 전환(Claude/Codex/Grok). 922줄이 CLI 자격 증명 디렉터리를 만들고 고친다. 스테이징된 `omarchy-agent-usage-update` 는 계정 디렉터리가 있을 때만 이것을 부르는데, 그 디렉터리는 미스테이징 `omarchy-agent-account-add` 만 만든다 — 없어도 사용량 수집은 그대로다	backlog
+omarchy-agent-account-add	구독 계정 전환 묶음(omarchy-agent-account-state 행 참고). CLI 로그인을 새 디렉터리에 받는다	backlog
+omarchy-agent-account-mode	구독 계정 전환 묶음(omarchy-agent-account-state 행 참고)	backlog
+omarchy-agent-account-rename	구독 계정 전환 묶음(omarchy-agent-account-state 행 참고)	backlog
+omarchy-agent-account-use	구독 계정 전환 묶음(omarchy-agent-account-state 행 참고)	backlog
+omarchy-agent-prompt	4.5.0 agents 패널의 시작 프롬프트 버튼이 부른다. 미스테이징 omarchy-agent(이 표의 행)에 프롬프트를 넘기는 래퍼라 그것과 함께 정한다. 없으면 그 버튼만 동작하지 않는다	backlog
+omarchy-pkg-add	4.5.0 부터 omarchy-default-editor 가 없는 편집기를 고르면 설치하려고 부른다. 패키지 설치는 이 오버레이가 취하지 않는 경계다 — 이미 설치된 편집기를 고르는 경로는 그대로 동작한다	never
+omarchy-install-browser	4.5.0 부터 omarchy-default-browser 가 없는 브라우저를 고르면 부른다. 패키지 설치 경계(omarchy-pkg-add 행 참고)	never
+omarchy-install-terminal	4.5.0 부터 omarchy-default-terminal 가 없는 터미널를 고르면 부른다. 패키지 설치 경계(omarchy-pkg-add 행 참고)	never
+omarchy-install-editor-emacs	omarchy-default-editor 의 설치 분기. 패키지 설치 경계(omarchy-pkg-add 행 참고)	never
+omarchy-install-editor-helix	omarchy-default-editor 의 설치 분기. 패키지 설치 경계(omarchy-pkg-add 행 참고)	never
+omarchy-install-editor-vscode	omarchy-default-editor 의 설치 분기. 패키지 설치 경계(omarchy-pkg-add 행 참고)	never
+omarchy-install-editor-zed	omarchy-default-editor 의 설치 분기. 패키지 설치 경계(omarchy-pkg-add 행 참고)	never

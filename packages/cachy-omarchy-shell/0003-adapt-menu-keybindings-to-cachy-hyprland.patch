@@ -1,5 +1,5 @@
 diff --git a/bin/omarchy-menu-keybindings b/bin/omarchy-menu-keybindings
-index 4269a831..138074b6 100755
+index e5372f7..d06a179 100755
 --- a/bin/omarchy-menu-keybindings
 +++ b/bin/omarchy-menu-keybindings
 @@ -5,9 +5,9 @@
@@ -11,9 +11,23 @@ index 4269a831..138074b6 100755
  declare -A LUA_BIND_ARG_MAP
 +declare -A LUA_BIND_DESCRIPTION_MAP
  
- # Hyprland reports XKB keycodes for code: bindings. Resolve them to symbols
- # via the compiled keymap, with a small fallback for common keys so the menu
-@@ -60,21 +60,36 @@ parse_keycodes() {
+ # A platform package can name keys the way its keyboards print them: one
+ # "<keysym> <name>" per line (on a MacBook, XF86MonBrightnessUp is F2), in the
+@@ -93,11 +93,11 @@ parse_keycodes() {
+         symbol = mouse_symbol[code]
+         if (symbol == "") symbol = "mouse:" code
+         sub("mouse:" code, symbol)
+-      } else if ((first = index($0, ",")) > 0) {
++      } else if ((first = index($0, "\037")) > 0) {
+         # Only the key (the second field) is renamed: the description, the
+         # dispatcher and its argument are left as they are.
+         rest = substr($0, first + 1)
+-        second = index(rest, ",")
++        second = index(rest, "\037")
+         key = second > 0 ? substr(rest, 1, second - 1) : rest
+         if (key in key_name) $0 = substr($0, 1, first) key_name[key] (second > 0 ? substr(rest, second) : "")
+       }
+@@ -107,21 +107,36 @@ parse_keycodes() {
    '
  }
  
@@ -58,10 +72,10 @@ index 4269a831..138074b6 100755
 -    LUA_BIND_ARG_MAP["$cache_key"]="$arg"
 -  done < <(
 +  scan=$(
-     lua <<'LUA'
- local modifiers = { SHIFT = 1, CTRL = 4, CONTROL = 4, ALT = 8, SUPER = 64 }
- 
-@@ -193,22 +208,34 @@ hl = setmetatable({
+     # A config the stub cannot satisfy must not leave a runaway lua behind after
+     # the menu closes, so the scan is time-boxed. -E keeps LUA_INIT and LUA_PATH
+     # from the environment out of the scan, which loads the user's config.
+@@ -308,28 +323,40 @@ hl = setmetatable({
    bind = function(keys, bind_dispatcher, opts)
      opts = opts or {}
  
@@ -76,6 +90,12 @@ index 4269a831..138074b6 100755
 -      elseif type(bind_dispatcher) == "string" and bind_dispatcher ~= "" then
 -        kind = "exec"
 -        arg = bind_dispatcher
+-      elseif o and o.bind_commands and o.bind_commands[bind_dispatcher] then
+-        kind = "exec"
+-        arg = o.bind_commands[bind_dispatcher]
+-      elseif o and o.bind_expressions and o.bind_expressions[bind_dispatcher] then
+-        kind = "lua"
+-        arg = o.bind_expressions[bind_dispatcher]
 -      end
 +    local modmask, key = split_keys(keys)
 +    if key == "" then
@@ -92,6 +112,12 @@ index 4269a831..138074b6 100755
 +    elseif type(bind_dispatcher) == "string" and bind_dispatcher ~= "" then
 +      kind = "exec"
 +      arg = bind_dispatcher
++    elseif o and o.bind_commands and o.bind_commands[bind_dispatcher] then
++      kind = "exec"
++      arg = o.bind_commands[bind_dispatcher]
++    elseif o and o.bind_expressions and o.bind_expressions[bind_dispatcher] then
++      kind = "lua"
++      arg = o.bind_expressions[bind_dispatcher]
      end
  
 +    -- ADAPTED: synthesize a readable description when the config sets none.
@@ -109,7 +135,7 @@ index 4269a831..138074b6 100755
      return noop
    end,
    get_config = function()
-@@ -220,18 +247,52 @@ hl = setmetatable({
+@@ -341,6 +368,23 @@ hl = setmetatable({
    end,
  })
  
@@ -133,9 +159,10 @@ index 4269a831..138074b6 100755
  local config = os.getenv("HOME") .. "/.config/hypr/hyprland.lua"
  local file = io.open(config, "r")
  
- if file then
-   file:close()
+@@ -353,12 +397,29 @@ if file then
+   end, "", 50000000)
    local ok, err = pcall(dofile, config)
+   debug.sethook()
 -  if not ok and os.getenv("DEBUG") == "1" then
 -    io.stderr:write("[DEBUG] lua bind scan failed: " .. tostring(err) .. "\n")
 +  if not ok then
@@ -164,7 +191,7 @@ index 4269a831..138074b6 100755
  }
  
  modmask_to_text() {
-@@ -259,10 +320,14 @@ modmask_to_text() {
+@@ -386,10 +447,14 @@ modmask_to_text() {
  # Fetch dynamic keybindings from Hyprland.
  #
  # Also do some pre-processing:
@@ -181,7 +208,7 @@ index 4269a831..138074b6 100755
  dynamic_bindings() {
    local modmask key keycode description dispatcher arg modifiers cache_key
  
-@@ -288,18 +353,17 @@ dynamic_bindings() {
+@@ -415,18 +480,17 @@ dynamic_bindings() {
          key="code:$keycode"
        fi
  
@@ -207,7 +234,7 @@ index 4269a831..138074b6 100755
        # The Copilot key just duplicates an existing binding, so keep it hidden
        [[ $key == "code:201" ]] && continue
  
-@@ -314,25 +378,19 @@ dynamic_bindings() {
+@@ -442,16 +506,10 @@ dynamic_bindings() {
        modifiers=$(modmask_to_text "$modmask")
        arg="${arg//~\/.local\/share\/omarchy\/bin\//}"
  
@@ -222,6 +249,10 @@ index 4269a831..138074b6 100755
 -  echo "SHIFT ALT,D,Download Video from Web App,sendshortcut,SHIFT ALT,D,"
 -}
 -
+ # Actions Omarchy binds to a second chord meant as an alternative, named one at
+ # a time. A rule would be wrong here: Alt + Tab and Shift + Alt + Tab both say
+ # "Reveal active window on top" while cycling opposite ways, and a media key is
+@@ -467,13 +525,13 @@ ACTIONS
  # Parse and format keybindings
  #
  # `awk` does the heavy lifting:
@@ -230,14 +261,15 @@ index 4269a831..138074b6 100755
  # - Joins the key combination (e.g., "SUPER + Q").
 -# - Joins the command that the key executes.
 +# - Keeps command arguments containing commas intact.
+ # - Puts an action's alternative chord on the row with the first one.
  # - Prints display text and dispatch metadata as tab-separated fields.
  parse_binding_records() {
--  awk -F, '
-+  awk -F '\037' '
- {
-     # Combine the modifier and key (first two fields)
-     key_combo = $1 " + " $2;
-@@ -345,20 +403,14 @@ parse_binding_records() {
+-  awk -F, -v alternatives="$(alternative_chord_actions)" '
++  awk -F '\037' -v alternatives="$(alternative_chord_actions)" '
+ BEGIN {
+     # The column every row pads its chords to. Nothing is allowed past it: the
+     # menu renders in monospace, and a row that overruns pushes its arrow out
+@@ -497,20 +555,14 @@ BEGIN {
      action = $3;
      dispatcher = $4;
  
@@ -263,7 +295,7 @@ index 4269a831..138074b6 100755
          gsub(/(^|,)[[:space:]]*exec[[:space:]]*,?/, "", action);
          gsub(/(^|[[:space:]])uwsm(-app| app)[[:space:]]+--[[:space:]]+/, "", action);
          gsub(/^[ \t]+|[ \t]+$/, "", action);
-@@ -439,26 +491,26 @@ prioritize_entries() {
+@@ -662,27 +714,27 @@ dedupe_binding_records() {
  output_binding_records_uncached() {
    local dynamic
  
@@ -282,10 +314,11 @@ index 4269a831..138074b6 100755
 +  [[ -n $dynamic ]] || return 1
 +
 +  printf '%s\n' "$dynamic" |
-     sort -u |
+     dedupe_binding_records |
      parse_keycodes |
      parse_binding_records |
-     prioritize_entries
+     prioritize_entries |
+     translate_binding_records
 -
 -  # Fail when Hyprland reported no binds so the fallout of a broken hyprctl
 -  # is never cached.
@@ -294,13 +327,13 @@ index 4269a831..138074b6 100755
  
  keybindings_cache_key() {
    {
--    printf 'v11\n'
-+    # Differs from upstream's v11: the record format and the cache join changed.
-+    printf 'cachy-v1\n'
-     hyprctl devices 2>/dev/null | grep -F 'active keymap:'
-     hyprctl binds 2>/dev/null
-   } | sha256sum | awk '{ print $1 }'
-@@ -472,7 +524,9 @@ refresh_keybindings_cache() {
+-    printf 'v19\n'
++    # Differs from upstream's v19: the record format and the cache join changed.
++    printf 'cachy-v2\n'
+     leading_keyboard
+     omarchy-language 2>/dev/null
+     cat "$OMARCHY_PATH/default/i18n/$(omarchy-language 2>/dev/null)/keybindings.json" 2>/dev/null
+@@ -700,7 +752,9 @@ refresh_keybindings_cache() {
  
    tmp_file=$(mktemp "$cache_dir/keybindings.XXXXXX") || return 1
  
@@ -311,7 +344,7 @@ index 4269a831..138074b6 100755
      mv "$tmp_file" "$cache_file"
      find "$cache_dir" -maxdepth 1 -type f -name 'keybindings-*.records' ! -name "$cache_name" -delete 2>/dev/null || true
    else
-@@ -498,7 +552,10 @@ output_binding_records() {
+@@ -726,7 +780,10 @@ output_binding_records() {
  }
  
  output_keybindings() {
@@ -323,7 +356,7 @@ index 4269a831..138074b6 100755
  }
  
  trim() {
-@@ -582,10 +639,27 @@ dispatch_binding() {
+@@ -810,10 +867,27 @@ dispatch_binding() {
  
  if [[ $1 == "--print" || $1 == "-p" ]]; then
    output_keybindings
@@ -341,8 +374,8 @@ index 4269a831..138074b6 100755
 +  # be shown (shell not running) prints an error. Only the latter is reported.
 +  select_err=$(mktemp)
    selection=$(cut -f1 <<<"$records" |
--    omarchy-menu-select 'Keybindings' -- --width 800 --height 500)
-+    omarchy-menu-select 'Keybindings' -- --width 800 --height 500 2>"$select_err")
+-    omarchy-menu-select "$(omarchy-i18n keybindings.title)" -- --width 800 --height 500)
++    omarchy-menu-select "$(omarchy-i18n keybindings.title)" -- --width 800 --height 500 2>"$select_err")
 +  select_status=$?
 +  if (( select_status != 0 )) && [[ -s $select_err ]]; then
 +    report_problem "could not show the menu: $(head -c 300 "$select_err")"

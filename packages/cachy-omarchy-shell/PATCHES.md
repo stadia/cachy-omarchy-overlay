@@ -10,16 +10,21 @@ against the commit pinned by `packages/cachy-omarchy-shell/PKGBUILD:_commit`.
 
 Patch: `0001-stop-plugin-watcher-on-shell-exit.patch`
 
-Reason: Quickshell 0.3.0 leaves the `inotifywait` child alive when its Process owner exits.
-It also installs no `SIGTERM` handler, so it dies at exit 143 with no QML engine teardown and
-`Component.onDestruction` never runs on the real exit paths (`omarchy-restart-shell`,
-logout). The patch therefore carries two devices: the QML-side `stopLocalPluginWatcher()` for
-clean engine teardown, and `setpriv --pdeathsig TERM --` on the watcher command so the kernel
-reaps it whichever way the shell dies. Runtime evidence: `tests/runtime/test_reload_watcher_reap.sh`.
+Reason: Quickshell leaves the `inotifywait` child alive when its Process owner exits. It also installs
+no `SIGTERM` handler, so a killed shell dies at exit 143 with no QML engine teardown. Since 4.5.0
+upstream stops the watcher in `Component.onDestruction` and, at the next shell start, reaps watchers
+whose shell is gone; neither covers a killed shell until another one starts. The input-device watcher
+added in 4.5.0 (`Commons/InputDevices.qml`) has no cleanup at all and left one `inotifywait` behind per
+shell exit. The patch adds only `setpriv --pdeathsig TERM --` to both commands, so the kernel reaps them
+whichever way the shell dies. Runtime evidence: `tests/runtime/test_reload_watcher_reap.sh`.
+
+Until 4.5.0 the patch also carried its own `onDestruction` handler. Next to upstream's it still applied
+cleanly but made QML reject `PluginRegistry.qml`, and the shell did not start;
+`tests/lib/qml_duplicates.py` (run by `tests/package/test_package_files.sh`) now catches that.
 
 Upstream issue: not filed.
 
-Can remove when: Quickshell/upstream guarantees child Process cleanup and this patch no longer applies.
+Can remove when: Quickshell/upstream guarantees child Process cleanup for a killed shell too.
 
 ## Polkit cancellation before session lock
 

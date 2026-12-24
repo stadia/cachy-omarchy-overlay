@@ -20,11 +20,11 @@ Two Arch packages are produced.
 
 | Package | Version | Role |
 |---|---|---|
-| `cachy-omarchy-shell` | 4.0.5-1 | The pinned Omarchy Quattro shell runtime (Quickshell tree, `omarchy-settings` excluded) |
-| `cachy-omarchy-overlay` | 1.0.2-7 | The CachyOS integration layer (wrapper commands, Hyprland bindings, defaults) |
+| `cachy-omarchy-shell` | 4.5.0-1 | The pinned Omarchy Quattro shell runtime (Quickshell tree, `omarchy-settings` excluded) |
+| `cachy-omarchy-overlay` | 1.0.2-8 | The CachyOS integration layer (wrapper commands, Hyprland bindings, defaults) |
 
-The upstream pin is managed by `upstream.lock` (currently `basecamp/omarchy @ v4.0.5`,
-`94a8fbc`).
+The upstream pin is managed by `upstream.lock` (currently `basecamp/omarchy @ v4.5.0`,
+`ac2690c`).
 
 Three overlay setup and diagnostic commands are installed into `/usr/bin`:
 
@@ -85,12 +85,12 @@ runtime dependencies they need (`jq`, `wl-clipboard`, `wtype`, `wireplumber`,
 
 ## Weather widget
 
-The bar weather widget and its panel send real requests to **wttr.in** (IP city
-lookup and current conditions) and to **Open-Meteo** (`api.open-meteo.com`
+The bar weather widget and its panel send real requests to **geo.omarchy.org** (IP
+city lookup), to **wttr.in** (current conditions) and to **Open-Meteo** (`api.open-meteo.com`
 forecast and `geocoding-api.open-meteo.com` city search). A saved location is
 written only by `omarchy-weather-location --set`, into
 `~/.local/state/omarchy/settings/weather.json` (upstream default path). If that
-file is absent, every lookup infers the city from the client IP via wttr.in and
+file is absent, every lookup infers the city from the client IP via geo.omarchy.org and
 does not persist it. To disable the widget, remove `omarchy.weather` from the
 bar layout in `~/.config/omarchy/shell.json`. Creating that file does not
 deep-merge: package defaults are ignored wholesale, and `cachy-omarchy-doctor`
@@ -218,6 +218,11 @@ file only.
 
 ## Known gaps
 
+Since 4.5.0 upstream takes screenshots with `omasnap`, which is only in the AUR
+(`omasnap-bin`). Without it every screenshot action, and opening an image from the
+clipboard history, fails; no fallback is shipped. OCR, QR and screen recording do not use it.
+The menu's language switch only offers what the system can already display: generate other
+locales yourself (`/etc/locale.gen`, `locale-gen`), since the helper that does it is not staged.
 `xdg-terminal-exec` stays an AUR-only optdepend — no fallback adapter is shipped.
 Stranded-lock recovery remains disabled: both session-lock helpers are intentionally
 unstaged after the earlier coexistence crash (`docs/RUNTIME_STARTUP.md` §22.4).

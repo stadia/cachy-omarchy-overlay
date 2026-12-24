@@ -7,15 +7,15 @@
 | 항목 | 값 |
 | --- | --- |
 | Repository | https://github.com/basecamp/omarchy.git |
-| Version | 4.0.5 |
-| Tag | v4.0.5 |
-| Commit | `94a8fbc2d67eec5673c7f16b8c5e8a9c8452ffdc` |
+| Version | 4.5.0 |
+| Tag | v4.5.0 |
+| Commit | `ac2690cd7be4f47e4a255f5e2e78d904d436b068` |
 | Channel | stable |
 | Source license | MIT (Copyright David Heinemeier Hansson) |
 | Known compatibility patches | `0001-stop-plugin-watcher-on-shell-exit.patch` (Quickshell `Io.Process` orphan cleanup, `docs/RUNTIME_STARTUP.md` §"역사 기록"), `0002-cancel-polkit-flow-before-session-lock.patch` (Polkit 인증 흐름을 세션 잠금 전에 취소), `0003-adapt-menu-keybindings-to-cachy-hyprland.patch` (`omarchy-menu-keybindings` 를 CachyOS Hyprland 설정에 맞춤) |
-| Last tested CachyOS environment | CachyOS, kernel 7.2.10-1-cachyos, Hyprland 0.56.2, Quickshell 0.3.2, Qt 6.12.0. `omarchy`/`omarchy-settings` 미설치. 2026-10-19 `bin/update-upstream` 로 핀을 옮기고 재빌드 후 `./tests/test.sh` 51개 통과·4개 skip(라이브 Wayland)·0개 실패. 라이브 세션 실측(`COO_RUN_LIVE=1`)은 아직. |
+| Last tested CachyOS environment | CachyOS, kernel 7.3.9-2-cachyos, Hyprland 0.57.2, Quickshell 0.3.2, Qt 6.12.1. `omarchy`/`omarchy-settings` 미설치. 2026-12-24 `bin/update-upstream --to 4.5.0` 로 핀을 옮기고 재빌드 후 테스트 55개 중 49개 통과·6개 skip(라이브 Wayland)·0개 실패. 헤드리스 sway + 가짜 Hyprland IPC(임시 HOME)에서 셸 기동·바·배경·메뉴·한국어 표시를 화면 캡처로 확인했고, Hyprland 0.57.2 `--verify-config` 로 toggle·레이아웃 체인이 `config ok`. 실제 Hyprland 세션 실측(`COO_RUN_LIVE=1`)과 화면 잠금은 아직. |
 
-이전 핀(`v4.0.4`, `c668141e9`)에 대한 실측 기록은 위 표를 이 핀으로 갱신하기
+이전 핀(`v4.0.5`, `94a8fbc2d`)에 대한 실측 기록은 위 표를 이 핀으로 갱신하기
 전 git 히스토리에 남아 있다.
 
 ## Moving the pin
@@ -48,7 +48,7 @@ commit. The list of upstream helpers the closure scanner trusts is not stored:
 
 두 패키지로 나뉜다. `cachy-omarchy-shell` 은 핀된 업스트림 트리를, `cachy-omarchy-overlay`
 는 CachyOS 통합(공개 명령·compat 적응 카피·기본값·uwsm 세션 드롭인)을 소유한다. 서로 다른 산출물이며
-`cachy-omarchy-overlay` 가 `depends=('cachy-omarchy-shell' 'bash')` 로 전자에 의존한다.
+`cachy-omarchy-overlay` 가 `depends=('cachy-omarchy-shell>=4.5.0' 'bash')` 로 전자에 의존한다.
 실측: `tests/runtime/test_installed_tree.sh` (M5) — 두 아티팩트를 겹쳐 추출해 설치된
 것처럼 동작함을 검증. `docs/RUNTIME_STARTUP.md` §9 참조.
 
@@ -80,10 +80,14 @@ commit. The list of upstream helpers the closure scanner trusts is not stored:
   XF86 media 키는 주입하지 않는다 (SPEC "Milestone 10 — Utility Plugin
   Runtime" 과 이어지는 Helper expansion 절).
 - 메뉴 `style.bar` + 세션 lock/logout/reboot/shutdown (`omarchy-bar`,
-  `omarchy-system-lock`/`-logout`/`-reboot`/`-shutdown`) 과 전이
+  `omarchy-system-lock`, 4.5.0 부터 하나로 합쳐진 `omarchy-system <logout|reboot|shutdown>`) 과 전이
   (`omarchy-shell-config`, `omarchy-plugin-catalog`,
   `omarchy-hyprland-window-close-all`, `omarchy-state`). `omarchy-system-factory-reset`
   은 Omarchy ISO `@factory` 전제라 넣지 않는다.
+- 4.5.0 신규 — `default/i18n/`(번역 카탈로그, `omarchy-i18n`·셸이 읽음),
+  `default/input-methods/`(keyboard-layout 위젯의 `indicator.py`, `python-gobject` 필요),
+  dock·창 모서리·투명도·애니메이션·작업 공간 레이아웃 헬퍼와 그 Lua 모듈,
+  `/usr/share/fonts/omarchy/omarchy.ttf`(메뉴 글리프 글꼴 — 이전 핀에서 빠져 있었다)
 - `version` (핀 표시·doctor)
 - `default/omarchy/omarchy-menu.jsonc` (메뉴 정의)
 - `config/omarchy/shell.json` — 핀 커밋 업스트림 원본과 같은 내용이다(v0.2.0 부터 바를
@@ -156,7 +160,7 @@ CachyOS에서 `omarchy.menu`를 쓰려면 공식 OS가 아니라 **핀된 런타
 ## Known limitations (미해결)
 
 현재 제한은 README의 "Known gaps"와 `docs/RUNTIME_STARTUP.md` §6·§22.4·§23에
-기록한다. 4.0.5 라이브 Wayland 인수 검증은 아직 수행하지 않았으며, 위 환경 표의
+기록한다. 4.5.0 라이브 Wayland 인수 검증은 아직 수행하지 않았으며, 위 환경 표의
 자동 테스트 결과와 이전 핀의 공존 실측을 구분한다. 삭제된 §3·§7–§19는
 `git show v1.0.2:docs/RUNTIME_STARTUP.md`로 읽는다.
 
@@ -171,6 +175,8 @@ CachyOS에서 `omarchy.menu`를 쓰려면 공식 OS가 아니라 **핀된 런타
 > 21:25)에서 옛 워처가 100ms 내 종료, 고아 0 확인. `Component.onDestruction`
 > 핸들러도 추가했으나, Quickshell 0.3.0 은 SIGTERM 핸들러가 없어 exit 143 으로
 > 즉사하고 QML 엔진 teardown 이 돌지 않으므로 `pdeathsig`가 실제 보증이다.
+> 4.5.0 부터는 업스트림이 같은 핸들러와 다음 기동 때의 회수를 직접 하므로, 패치에는
+> `pdeathsig` 만 남기고 새 입력 장치 감시자(`InputDevices.qml`)에도 걸었다.
 
 > **테마 Tier C `omarchy-theme-install`/`-update`/`-remove` 제외** (M9 원래 판단) —
 > 이 세 helper 도 Tier C("네트워크 설치")로 분류되어 처음엔 제외됐으나, 0.8.0 감사

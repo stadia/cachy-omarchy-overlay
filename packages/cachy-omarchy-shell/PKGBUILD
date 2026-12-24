@@ -1,6 +1,6 @@
 # Maintainer: Cachy Omarchy Overlay
 pkgname=cachy-omarchy-shell
-pkgver=4.0.5
+pkgver=4.5.0
 pkgrel=1
 pkgdesc='Pinned Omarchy Quattro shell runtime for CachyOS (no omarchy-settings)'
 arch=('any')
@@ -51,12 +51,12 @@ license=('MIT')
 #   오버레이는 큐레이팅된 데스크톱을 출하하며, 메뉴·패널 항목이 설치 직후
 #   동작하지 않는 상태를 기본값으로 두지 않는다. 클로저 스캐너는 OPT 를
 #   depends·optdepends 어느 쪽으로도 만족시킬 수 있다(closure_check.py:1074).
-#   AUR class(xdg-terminal-exec/ttfx/dropbox-cli/tensaku)는 여전히 depends 에
+#   AUR class(xdg-terminal-exec/ttfx/dropbox-cli/omasnap-bin/owe)는 여전히 depends 에
 #   둘 수 없다 — pacman -U 가 리포/설치된 패키지로만 해결한다(bin/install-packages).
 depends=('quickshell' 'hyprland' 'uwsm' 'inotify-tools' 'libvips' 'procps-ng'
          'psmisc' 'jq' 'wl-clipboard' 'wtype' 'wireplumber' 'pipewire' 'pipewire-pulse'
          'xdg-utils' 'git' 'grim' 'gum' 'hyprsunset' 'libpulse'
-         'perl' 'slurp' 'sudo' 'upower' 'which' 'diffutils' 'lua'
+         'perl' 'python' 'python-gobject' 'slurp' 'sudo' 'upower' 'which' 'diffutils' 'lua'
          # 테마 훅·하드웨어 제어·메뉴/패널 대상 — v0.12.1 에서 optdepends 에서 승격.
          # 배열 안 주석에 괄호를 쓰지 않는다: 테스트가 sed 범위로 배열을 뜨는데
          # 닫는 괄호 한 글자가 추출을 조용히 잘라먹는다.
@@ -78,7 +78,7 @@ optdepends=(
   # AUR 에도 제공자가 없는 UNPACKAGED 다. 어디에도 선언할 수 없다; 없으면 그
   # 헬퍼 하나만 조용히 동작하지 않는다(tests/data/command-packages.tsv 참고).
   #
-  # 아래 AUR class 4건은 리포엔 없고 AUR 에만 존재한다(각 AUR RPC info 로 실측).
+  # 아래 AUR class 5건은 리포엔 없고 AUR 에만 존재한다(각 AUR RPC info 로 실측).
   # pacman -U 는 depends 를 리포/설치된 패키지로만 해결하므로
   # (bin/install-packages) depends 에 넣으면 우리 패키지 자체가 설치
   # 불가해진다 — 그래서 HARD 성격이라도 optdepends 에 둔다:
@@ -91,19 +91,21 @@ optdepends=(
   'discord: Discord 커뮤니티 실행 메뉴 항목'
   'dropbox-cli: AUR — Dropbox 패널 대상 애플리케이션'
   'ffmpeg: 화면 녹화 인코딩'
+  'ffmpegthumbnailer: 동영상 배경의 미리보기와 잠금 화면 정지 화면'
   'gpu-screen-recorder: 화면 녹화 메뉴 항목'
   # 바 투명 모드 텍스트 대비색(omarchy-bar-text-color).
   # 부재 시 헬퍼가 테마 전경색으로 폴백한다.
   'libnotify: SUPER+K 키바인딩 시트가 문제를 보고할 때 보내는 알림(omarchy-menu-keybindings). 부재 시 stderr 보고만 남는다'
   'imagemagick: omarchy-bar-text-color 의 배경 대비 계산(투명 바 텍스트색). 부재 시 헬퍼가 테마 전경색으로 폴백한다'
-  'python: Dropbox 패널의 번들 상태 스크립트(status.py) 실행기'
   'tailscale: Tailscale 패널 대상 애플리케이션'
-  'tensaku: AUR — 클립보드/스크린샷 편집기 기본값, 폴백 없음(바이너리명 tensaku-edit 는 패키지명이 아니다 — 실제 AUR 패키지는 tensaku)'
+  'omasnap-bin: AUR — 스크린샷 전체와 클립보드 이미지 열기(4.5.0 부터 omasnap 이 grim/tensaku 를 대신한다), 폴백 없음'
+  'owe: AUR — 동영상 배경과 배경 인트로. 없으면 정지 이미지로 남는다'
   'tesseract: OCR 메뉴 항목'
   'v4l-utils: 웹캠/캡처 장치 진단 메뉴 항목'
+  'wf-recorder: gpu-screen-recorder 를 쓸 수 없는 GPU 의 화면 녹화'
   'zbar: QR/바코드 스캔 메뉴 항목'
 )
-_commit='94a8fbc2d67eec5673c7f16b8c5e8a9c8452ffdc'
+_commit='ac2690cd7be4f47e4a255f5e2e78d904d436b068'
 
 # Maintained runtime patches (PATCHES.md) are ordinary makepkg sources:
 # makepkg checks their sha256sums (`updpkgsums` refreshes them) and fails the
@@ -121,9 +123,9 @@ else
 fi
 source=("$_omarchy_src" "${_patches[@]}")
 sha256sums=('SKIP'
-            '4fb973bc114b992f726db6080b21dcc6938e00f81a70e1122e448fd23bba5d96'
+            '173f0fe9ed2cef8edd4522ccc83e2e796f37376d726b03fcf283658ddaf2bae3'
             'a76d0ad12562b9616cd319f9c4cf54774c0feaba0c3925c35cb9f8b7cc3b93e5'
-            '6d609202e022a83044d0a9666b6d123b2316377a39de79768cddfaee4855c13b')
+            '66ed870b47103b8e680c40528ff0fe888c9eca7f3c3d9f49af068a64e3fe7e55')
 
 prepare() {
   local patch

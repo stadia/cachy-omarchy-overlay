@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# omarchy-weather-location / -status 는 실 wttr.in 을 치지 않고, IP 조회는
+# omarchy-weather-location / -status 는 실 외부 서비스를 치지 않고, IP 조회는
 # weather.json 을 쓰지 않는다. 패널 QML 은 Open-Meteo 도 부른다.
 set -uo pipefail
 REPO_ROOT="${REPO_ROOT:?}"
@@ -12,6 +12,7 @@ stage=$COO_TEST_SANDBOX/pkg
 bash "$REPO_ROOT/packages/cachy-omarchy-shell/stage-upstream.sh" "$src" "$stage" \
   "$REPO_ROOT/overlay/defaults"
 bin="$stage/usr/share/cachy-omarchy/upstream/bin"
+export OMARCHY_PATH="$stage/usr/share/cachy-omarchy/upstream"
 assert_file_exists "$bin/omarchy-weather-location" "스테이징: omarchy-weather-location"
 assert_file_exists "$bin/omarchy-weather-status" "스테이징: omarchy-weather-status"
 
@@ -28,7 +29,7 @@ for arg in "$@"; do
   [[ $arg == https://* ]] && url=$arg
 done
 case $url in
-  *'wttr.in/?format=%l'*) printf 'Seoul,South Korea\n' ;;
+  https://geo.omarchy.org/) printf '{"name":"Seoul","latitude":37.5,"longitude":127.0}\n' ;;
   *'wttr.in/'*'format=%t|'*) printf '+21°C|11km/h\n' ;;
   *)
     printf 'unexpected curl url: %s\n' "$url" >&2
@@ -46,7 +47,8 @@ out=$(PATH="$fake:$bin:$PATH" "$bin/omarchy-weather-location")
 assert_eq "$out" "Seoul" "인자 없는 조회는 IP 도시명을 stdout 에만 낸다"
 if [[ -e $loc_file ]]; then wrote=1; else wrote=0; fi
 assert_eq "$wrote" "0" "IP 조회는 weather.json 을 만들지 않는다"
-assert_contains "$(cat "$COO_CURL_LOG")" "wttr.in/?format=%l" "IP 조회는 wttr.in format=%l 만 친다"
+assert_contains "$(cat "$COO_CURL_LOG")" "https://geo.omarchy.org/" "IP 조회는 geo.omarchy.org 를 친다 (4.5.0)"
+assert_eq "$(wc -l <"$COO_CURL_LOG")" "1" "IP 조회는 요청 한 번이다"
 
 PATH="$fake:$bin:$PATH" "$bin/omarchy-weather-location" --set "Malibu" "34.02577,-118.7804"
 assert_file_exists "$loc_file" "--set 은 weather.json 을 만든다"

@@ -35,7 +35,7 @@ else
   # rather than assume it — a pre-patched copy here would make every assertion
   # below pass without prepare() ever having run.
   cp -a "$src/." "$patched_src/"
-  if grep -q "stopLocalPluginWatcher" "$patched_src/shell/services/PluginRegistry.qml"; then
+  if grep -q -- "--pdeathsig" "$patched_src/shell/services/PluginRegistry.qml"; then
     printf 'error: 패치 없는 원본이 필요한데 %s 가 이미 패치돼 있다\n' "$src" >&2
     exit 1
   fi
@@ -60,13 +60,19 @@ assert_file_exists "$root/config/omarchy/shell.json" "upstream shell.json packag
 assert_file_exists "$stage/usr/share/licenses/cachy-omarchy-shell/LICENSE" "MIT license"
 
 registry_qml=$(cat "$root/shell/services/PluginRegistry.qml")
-assert_contains "$registry_qml" "function stopLocalPluginWatcher()" "staged watcher cleanup function"
-assert_contains "$registry_qml" "localPluginWatcher.signal(15)" "staged watcher receives SIGTERM"
-assert_contains "$registry_qml" "!registry.localPluginWatcherStopping" "staged watcher restart is shutdown-guarded"
+# 4.5.0 부터 정상 종료 시 정리(onDestruction)와 다음 기동 때의 고아 회수는 업스트림이 한다.
+assert_contains "$registry_qml" "function reapOrphanedPluginWatchers()" "upstream reaps orphaned watchers at start"
+# 업스트림이 같은 핸들러를 새로 추가하면 패치는 깨끗하게 적용되는데 QML 은
+# "Property value set multiple times" 로 파일 전체를 거부해 셸이 아예 안 뜬다
+# (4.5.0 에서 0001 패치가 실제로 그랬다). 적용 결과를 본다.
+duplicates=$(python3 "$REPO_ROOT/tests/lib/qml_duplicates.py" "$root/shell")
+assert_eq "$duplicates" "" "staged QML binds no object member twice"
 # Component.onDestruction 만으로는 부족하다 — Quickshell 0.3.0 은 SIGTERM 핸들러가
 # 없어 exit 143 으로 즉사하고 QML 엔진 teardown 이 아예 돌지 않는다(실측,
 # docs/RUNTIME_STARTUP.md). 커널 parent-death 신호가 실제 보증이다.
 assert_contains "$registry_qml" '"--pdeathsig"' "staged watcher arms the kernel parent-death signal"
+assert_contains "$(cat "$root/shell/Commons/InputDevices.qml")" "exec setpriv --pdeathsig TERM -- inotifywait" \
+  "staged input-device watcher arms the parent-death signal"
 polkit_qml=$(cat "$root/shell/plugins/polkit/PolkitAgent.qml")
 assert_contains "$polkit_qml" "function cancelForSessionLock()" "staged polkit lock cancellation API"
 lock_qml=$(cat "$root/shell/plugins/lock/Service.qml")
@@ -97,9 +103,8 @@ assert_contains "$id" "omarchy.menu" "menu plugin id"
 if command -v jq >/dev/null; then
   staged_shell_json=$root/config/omarchy/shell.json
   assert_eq "$(jq -r '.version' "$staged_shell_json")" "1" "staged shell.json version: 1"
-  total=$(jq -r '[.bar.layout.left, .bar.layout.center, .bar.layout.right]
-                 | map(length) | add' "$staged_shell_json")
-  assert_eq "$total" "14" "staged shell.json ships the upstream 14-widget layout"
+  total=$(jq -r '.bar.layout | map(length) | add' "$staged_shell_json")
+  assert_eq "$total" "15" "staged shell.json ships the upstream 15-widget layout"
   assert_eq "$(jq -r 'has("disabledPlugins")' "$staged_shell_json")" "false" \
     "staged shell.json disables no plugins"
   assert_eq "$(jq -r '.bar.layout.left[0].id' "$staged_shell_json")" "omarchy.menu" \
