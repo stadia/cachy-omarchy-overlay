@@ -36,7 +36,7 @@ coo_extract_pkg "$shell_dest"
 
 expected=$(awk '/^helpers=\(/,/^\)/' \
   "$REPO_ROOT/packages/cachy-omarchy-shell/stage-upstream.sh" \
-  | grep -oE '\bomarchy-[a-z0-9-]+' | sort -u)
+  | sed 's/#.*//' | grep -oE '\bomarchy-[a-z0-9-]+' | sort -u)
 [[ -n $expected ]] && parsed=0 || parsed=1
 assert_eq "$parsed" "0" "stage-upstream.sh 의 helpers 배열을 파싱했다"
 

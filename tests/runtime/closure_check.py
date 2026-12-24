@@ -22,6 +22,7 @@ BUILTINS = {
     "trap", "read", "test", "true", "false", "wait", "shopt", "getopts",
     "break", "continue",
     "command", "builtin", "type", "hash", "alias", "unalias", "let", "mapfile",
+    "compgen", "umask",
     "printf_",  # placeholder guard; printf itself is a base command, derived from pacman
 }
 # Wrappers that prefix a real command; the token after them is the command.
@@ -178,7 +179,7 @@ HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 # command position (line start, or right after `|`), so each pattern
 # alternative reads as an invoked command. A label list ending in `)` is
 # unambiguous shell syntax; strip it before scanning the rest of the line.
-_CASE_ARM_WORD = r'(?:[A-Za-z0-9_.*?+@!^:/\[\]-]+|"")'  # "" = empty-string pattern
+_CASE_ARM_WORD = r'(?:[A-Za-z0-9_.*?+@!^%:/\[\]-]+|"")'  # "" = empty-string pattern
 CASE_ARM_RE = re.compile(
     rf"^[ \t]*{_CASE_ARM_WORD}(?:[ \t]*\|[ \t]*{_CASE_ARM_WORD})*[ \t]*\)"
 )
@@ -257,6 +258,13 @@ def strip_quoted_noise(text):
             out.extend("\n" if ch == "\n" else " " for ch in text[i + 1:j])
             out.append("'")
             i = j + 1
+            continue
+        # A trailing comment (`stty -echo  # Don't echo ...`) is not quoted
+        # text: its apostrophe would pair with the next unrelated `'` and hide
+        # every command in between. `$#` and `${#x}` have no space before `#`.
+        if c == "#" and i > 0 and text[i - 1] in " \t":
+            j = text.find("\n", i)
+            i = j if j != -1 else n
             continue
         if c != '"':
             out.append(c)
@@ -373,6 +381,20 @@ def strip_array_literals(text):
     return "".join(out)
 
 
+# `local a=() b` / `local command index`: bare names being declared, not
+# commands. Only a statement made up of names (and empty arrays) is blanked,
+# so `local v=$(cmd)` still reports `cmd`.
+DECL_NAMES_RE = re.compile(
+    r"\b(?:local|declare|typeset|readonly)"
+    r"(?:[ \t]+(?:-[A-Za-z]+|[A-Za-z_][A-Za-z0-9_]*(?:=\([ \t]*\))?))+[ \t]*(?=;|$)",
+    re.M,
+)
+# `${exe% (deleted)}`: a literal suffix/prefix pattern may hold parentheses,
+# which CMD_RE would read as a command group. A pattern containing an
+# expansion is left alone, since that can run a command.
+PARAM_PATTERN_RE = re.compile(r"\$\{[A-Za-z_][A-Za-z0-9_]*(?:%%?|##?)[^}$`]*\}")
+
+
 def strip_comment_lines(text):
     """Blank whole-line `#` comments before any quote scanning.
 
@@ -468,7 +490,9 @@ def preprocess_bash(text):
     text = strip_heredocs(text)
     text = strip_quoted_noise(text)
     text = strip_arithmetic(text)
+    text = PARAM_PATTERN_RE.sub("", text)
     text = strip_array_literals(text)
+    text = DECL_NAMES_RE.sub("", text)
     text = ESCAPED_SEP_RE.sub("  ", text)
     text = strip_regex_match(text)
     # Trailing (non-full-line) comments, now that they're safe to find: any
@@ -484,6 +508,17 @@ def preprocess_bash(text):
 
 
 SOURCE_RE = re.compile(r"(?:^|;)[ \t]*(?:source|\.)[ \t]+([A-Za-z_][A-Za-z0-9_.-]*)", re.M)
+# `source "${entry%/*}/omarchy-security-functions"` — the same thing by path.
+# Read from the raw text: quote stripping blanks the name.
+SOURCE_PATH_RE = re.compile(
+    r"^[ \t]*(?:source|\.)[ \t]+\"[^\"\n]*/(omarchy-[a-z0-9-]+)\"", re.M
+)
+
+
+def sourced_names(raw):
+    """Names of the staged libraries a helper sources, bare or by path."""
+    found = set(SOURCE_RE.findall(preprocess_bash(raw))) | set(SOURCE_PATH_RE.findall(raw))
+    return sorted(found)
 
 
 def scan_commands(text, extra_defined=frozenset()):
@@ -1055,7 +1090,7 @@ def main():
         raw = path.read_text(errors="replace")
         text = preprocess_bash(raw)
         extra_defined = set()
-        for src_name in SOURCE_RE.findall(text):
+        for src_name in sourced_names(raw):
             src_path = staged.get(src_name)
             if src_path is None or src_path == path:
                 continue
