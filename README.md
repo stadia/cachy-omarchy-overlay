@@ -220,7 +220,8 @@ file only.
 
 Since 4.5.0 upstream takes screenshots with `omasnap`, which is only in the AUR
 (`omasnap-bin`). Without it every screenshot action, and opening an image from the
-clipboard history, fails; no fallback is shipped. OCR, QR and screen recording do not use it.
+clipboard history, fails; no fallback is shipped.
+`cachy-omarchy-doctor` warns when it is missing. OCR, QR and screen recording do not use it.
 The menu's language switch only offers what the system can already display: generate other
 locales yourself (`/etc/locale.gen`, `locale-gen`), since the helper that does it is not staged.
 Stranded-lock recovery remains disabled: both session-lock helpers are intentionally
