@@ -264,9 +264,8 @@ fallback 은 제공하지 않는다. 없으면 `cachy-omarchy-doctor` 가 경고
 메뉴에는 로케일이 이미 생성된 언어만 나온다. 로케일을 생성하는 헬퍼는
 스테이징하지 않으므로 다른 로케일은 직접 생성한다(`/etc/locale.gen`, `locale-gen`).
 셸이 화면을 잠근 채 죽으면 새로 뜬 셸이 잠금을 이어받아 잠금 화면을 다시 띄운다
-(`docs/RUNTIME_STARTUP.md` §26). 중첩 Hyprland 에서 잰 결과이며 실제 로그인 세션에서는
-재지 않았다. 현재 핀은 자동 테스트 근거만 있고 라이브 Wayland 인수 검증은
-아직이다(`UPSTREAM.md` 참고). 릴리스 이력은 git 태그
+(`docs/RUNTIME_STARTUP.md` §26). 현재 핀은 자동 테스트 근거만 있고 전체 라이브 Wayland
+인수 검증은 아직이다(`UPSTREAM.md` 참고). 릴리스 이력은 git 태그
 (`git tag`)에 있다.
 
 ## 라이선스

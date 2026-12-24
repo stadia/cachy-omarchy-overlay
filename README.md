@@ -266,8 +266,8 @@ clipboard history, fails; no fallback is shipped.
 The menu lists only languages whose locale is already generated: generate other
 locales yourself (`/etc/locale.gen`, `locale-gen`), since the helper that does it is not staged.
 If the shell dies while the session is locked, the next shell takes the lock over and shows
-the lock screen again (`docs/RUNTIME_STARTUP.md` §26). This was measured in a nested
-Hyprland, not in a real login session. The current pin has automated test evidence, but no live Wayland acceptance run yet
+the lock screen again (`docs/RUNTIME_STARTUP.md` §26). The current pin has automated test
+evidence, but no full live Wayland acceptance run yet
 (see `UPSTREAM.md`). Release history is in the git tags
 (`git tag`).
 
