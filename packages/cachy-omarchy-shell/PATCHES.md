@@ -99,3 +99,18 @@ another one on the command line explains how to generate it. Covered by
 Upstream issue: none; upstream ships the generator.
 
 Can remove when: this package stages a working `omarchy-locale-generate`.
+
+## Foreign locks left alone, lock warning retried
+
+Patch: `0007-leave-foreign-locks-and-retry-lock-warning.patch`
+
+Reason: two gaps in `omarchy-system-sleep-lock`. When another locker such as hyprlock already held the
+session, it asked the shell to lock as well; Hyprland refuses that and Quickshell dies of the protocol error
+(measured on Hyprland 0.57.2, `docs/RUNTIME_STARTUP.md` §25). It now takes a session that is already locked as
+done. And the warning that the machine slept unlocked waited up to 25 seconds for the shell that had just
+failed to answer, then was lost; it is now bounded and handed to a transient user unit that retries, also after
+resume. Covered by `tests/runtime/test_sleep_lock.sh`.
+
+Upstream issue: not filed.
+
+Can remove when: upstream checks for a foreign lock before asking the shell, and bounds and retries the warning.

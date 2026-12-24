@@ -142,9 +142,12 @@ complete in time (about 4 seconds with the default logind settings), the machine
 still suspends and a critical notification says it was not locked. To turn it off:
 `systemctl --user mask --now omarchy-sleep-lock.service`.
 
-**Use one lock screen only.** If hypridle or another tool locks with hyprlock
-first, the Omarchy shell cannot take the lock but keeps believing it did, and may
-not lock at the next suspend either. `cachy-omarchy-doctor` warns when hypridle is running.
+**Use one lock screen only.** A session that hyprlock already locked is left alone.
+But if hypridle starts hyprlock at the same moment as Omarchy locks, the Omarchy shell
+crashes and restarts. `cachy-omarchy-doctor` warns when hypridle is running.
+
+The lock needs about 2 seconds after resume to be ready again. If you unlock and
+suspend again within that time, the session is not locked.
 
 `omarchy-recover-internal-monitor.service` is also on by default: if you turned the
 laptop display off while docked and log in without an external display, it turns

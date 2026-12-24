@@ -238,6 +238,8 @@ assert_contains "$out" "PASS: lock before suspend" "sleep lock running is PASS"
 assert_eq "$x" "0" "no hypridle warning without hypridle"
 out=$(TEST_DOCTOR_SLEEP_ACTIVE=inactive run_doctor)
 assert_contains "$out" "WARN: lock before suspend is not running" "a stopped sleep lock is reported"
+out=$(TEST_DOCTOR_SLEEP_ACTIVE=activating run_doctor)
+assert_contains "$out" "WARN: lock before suspend is restarting" "a restarting sleep lock is not reported as ready"
 out=$(TEST_DOCTOR_SLEEP_LOAD=masked TEST_DOCTOR_SLEEP_ACTIVE=inactive run_doctor)
 assert_contains "$out" "WARN: lock before suspend is masked" "a masked sleep lock is reported"
 out=$(TEST_DOCTOR_HYPRIDLE=1 run_doctor); code=$?

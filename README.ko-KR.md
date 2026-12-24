@@ -137,9 +137,11 @@ idle → screensaver → lock → wake 체인이 패키징돼 있다: idle 타�
 잠기지 않았다는 긴급 알림이 남는다. 끄려면
 `systemctl --user mask --now omarchy-sleep-lock.service` 를 실행한다.
 
-**잠금 화면은 하나만 쓴다.** hypridle 등이 hyprlock 으로 먼저 잠그면 Omarchy 셸은
-잠금을 얻지 못하는데도 잠갔다고 기억해, 다음 절전 때도 잠그지 않을 수 있다.
-hypridle 이 실행 중이면 `cachy-omarchy-doctor` 가 경고한다.
+**잠금 화면은 하나만 쓴다.** hyprlock 이 이미 잠근 세션은 그대로 둔다. 하지만 hypridle 이
+Omarchy 와 동시에 hyprlock 을 띄우면 Omarchy 셸이 죽었다가 다시 뜬다. hypridle 이 실행
+중이면 `cachy-omarchy-doctor` 가 경고한다.
+
+복귀한 뒤 약 2초가 지나야 다시 잠글 준비가 된다. 그 안에 잠금을 풀고 또 절전하면 잠기지 않는다.
 
 `omarchy-recover-internal-monitor.service` 도 기본으로 켜져 있다. 외부 모니터를 쓰며
 노트북 화면을 꺼 둔 채 외부 모니터 없이 로그인하면 내장 화면을 다시 켠다.
