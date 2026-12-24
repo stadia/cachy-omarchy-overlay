@@ -381,7 +381,7 @@ mako 때와 같은 구조 — 밀어내기가 아니라 **순서**다(§17.4). �
 
 ### 22.4 결정적 발견 — 거부당했을 때 quickshell 은 죽는다
 
-이 절의 크래시는 4.0.5 가드 도입 전 실측이다. 4.5.0-6 부터 두 헬퍼를 싣는다 — 결과는 §26.
+이 절의 크래시는 4.0.5 가드 도입 전 실측이다. 4.5.0-7 부터 두 헬퍼를 싣는다 — 결과는 §26.
 
 아래 호출 경로와 크래시 로그는 4.0.5 이전 기록이다.
 
@@ -414,7 +414,7 @@ WARN: The Wayland connection experienced a fatal error
 
 | 헬퍼 | 호출 지점 | 현재 상태 |
 | --- | --- | --- |
-| `omarchy-hyprland-session-lock-stranded` → `omarchy-hyprland-session-locked` | `strandedLockCheckProc` | 4.5.0-6부터 스테이징(패치 0009), §26 |
+| `omarchy-hyprland-session-lock-stranded` → `omarchy-hyprland-session-locked` | `strandedLockCheckProc` | 4.5.0-7부터 스테이징(패치 0009), §26 |
 | `omarchy-system-wake` | `runWake()` — 잠금/오타 입력마다 | v0.11.0부터 스테이징, 화면·키보드 백라이트 복원 체인 포함 |
 | `omarchy-brightness-keyboard` | `runBlank()` | v0.11.0부터 스테이징, `off`/`restore` 경로 연결 |
 
@@ -580,8 +580,10 @@ PR #18에서 `cachy-omarchy-shell` 실행 명령을 지우고 이곳으로 통�
 옛 인스턴스가 사라지길 기다렸다가 `hyprctl dispatch` 로 `omarchy-launch-shell` 을
 띄운다. TERM 으로 죽이면 업스트림 감독자가 되살려 이중 기동하므로 쓰지 않는다. (v0.12.0 에는 사이에 `cachy-omarchy-reload`
 별칭이 있었으나 `--restart` 와 같은 일이라 지웠다.) 업스트림 `omarchy-restart-shell` 을
-verbatim 으로 올리지 않은 이유: 원본은 잠긴 세션에서도 재시작한 뒤 다시 잠그지만, 우리는
-잠긴 동안 재시작을 거부한다. kill 직후에는 죽어가는 인스턴스가 남을 수 있어
+verbatim 으로 올리지 않은 이유: 원본도 셸이 잠금을 쥐고 있으면
+거부하지만, 셸이 답하지 않으면 그대로 재시작한다. 셸이 쥐지 않은 잠금이면 재시작 뒤 잠금을
+요청하는데, hyprlock 이 쥔 잠금이면 셸이 거부당해 죽는다(§22.4). 우리는 상태를 모르면 거부하고,
+잠금을 요청하지 않는다. kill 직후에는 죽어가는 인스턴스가 남을 수 있어
 (새로 띄우면 `already running` 으로 exit 0 → 감독자가 의도된 정지로 읽는다), 4.0.5
 원본과 마찬가지로 사라질 때까지 기다린다. 4.5.0 원본은 재시작 뒤 알림 서비스가 버스 이름을 되찾는 것까지
 기다리고 `omarchy-*-invitation.service` 를 다시 띄우지만, 그것은 업데이트 훅과 초대 알림을
@@ -589,7 +591,7 @@ verbatim 으로 올리지 않은 이유: 원본은 잠긴 세션에서도 재시
 은 #11 에서 verbatim 스테이징됐다.)
 
 **잠금 이어받기와의 관계.** 셸이 잠근 채 죽었을 때의 복구(§26)는 새 셸이 뜨면서 스스로 한다.
-이 재시작 명령은 잠긴 동안 거부하기만 하고, 잠금을 회수하려 하지 않는다.
+셸이 잠금을 쥐고 있으면 이 명령은 거부한다. 셸이 이미 죽었으면 진행하고, 새로 뜬 셸이 남은 잠금을 이어받는다.
 
 ---
 
@@ -625,7 +627,7 @@ logind 로는 아직 재지 않았다.
 
 ---
 
-## §26 잠근 채 죽은 셸의 잠금 이어받기 (4.5.0-6, 2026-12-24, #20)
+## §26 잠근 채 죽은 셸의 잠금 이어받기 (4.5.0-7, 2026-12-24, #20)
 
 셸이 화면을 잠근 채 죽으면 Hyprland 는 잠금을 유지한다. 새로 뜬 셸은 `omarchy-hyprland-session-lock-stranded`
 로 이 상태를 알아보고 잠금을 이어받는다. Hyprland 는 `misc:allow_session_lock_restore` 가 켜져 있을 때만 이것을
@@ -640,10 +642,18 @@ hyprlock 0.9.8 에서 했다. 셸은 SIGKILL 로 죽였고 PAM 은 시험용 비
 | --- | --- | --- | --- |
 | 셸이 잠근 채 죽음 | 새 셸도 거부당해 죽고, 되풀이하다 감독자가 포기한다 | 이어받는다 | 이어받는다. 틀린 비밀번호는 거부, 맞는 비밀번호로 풀리고 다시 잠긴다 |
 | hyprlock 보유 중 셸 기동·재기동 | 가드가 보류, 둘 다 생존 | 가드가 보류, 둘 다 생존 | 가드가 보류, 둘 다 생존 |
-| 그 hyprlock 이 죽음 | 셸이 거듭 죽는다 | 이어받는다 | 이어받는다 |
+| 그 hyprlock 이 셸 기동 직후 죽음 | 셸이 거듭 죽는다 | 이어받는다 | 이어받는다 |
+| hyprlock 이 셸 기동 13초 뒤 죽음 | — | — | 저절로는 이어받지 않는다. `omarchy-restart-shell` 을 부르면 이어받는다 |
+| swaylock 보유 중 셸 기동 | — | — | 가드가 보류, 둘 다 생존(4.5.0-6 은 swaylock 의 잠금을 가져갔다) |
+| 셸과 감독자가 모두 죽은 뒤 `omarchy-restart-shell` | — | — | 재시작하고 이어받는다 |
 | 셸이 잠근 뒤 hyprlock 실행 | hyprlock 이 거부당해 끝난다 | **hyprlock 이 잠금을 빼앗는다. 풀면 세션이 열리는데 셸은 `locked=true` 로 남는다** | hyprlock 이 거부당해 끝난다 |
 
 마지막 행 때문에 상시로 켜지 않는다. 그 상태에서 `omarchy-system-lock` 과 `omarchy-system-sleep-lock` 을 불러 보니
 절전 전 잠금은 exit 0 으로 끝났고, 둘 다 세션을 잠그지 않았다.
-패치 0009 는 셸이 `secure=true` 가 되면 설정을 되돌리고, 이어받지 못해도 약 10초 뒤 되돌린다.
-사용자가 이미 켜 둔 설정은 건드리지 않는다.
+패치 0009 는 셸이 `secure=true` 가 되면 설정을 되돌리고, 이어받지 못해도 약 10초 뒤 되돌린다. 꺼졌는지 확인하고
+아니면 다시 시도한다. 우리가 켰다는 표식을 `$XDG_RUNTIME_DIR` 에 남기므로, 되돌리기 전에 중단돼도 다음 셸 기동 때
+끈다. 사용자가 켜 둔 설정은 건드리지 않고, doctor 가 경고한다. 실패는 저널에 `Stranded session lock:` 으로 남는다.
+
+셸은 기동 후(또는 모니터가 바뀐 뒤) 약 10초 동안만 고아 잠금인지 묻는다. 다른 잠금 프로그램이 그보다 늦게 죽으면
+다른 TTY 에서 `omarchy-restart-shell` 을 불러야 한다. 가드가 아는 프로그램은 quickshell, hyprlock, swaylock,
+gtklock, waylock 이다. gtklock 과 waylock 은 실제로 돌려 보지 않았다. 그 밖의 잠금 프로그램이 쥔 잠금은 고아로 본다.

@@ -108,15 +108,15 @@ omarchy-branding-* / omarchy-theme-bg-install / omarchy-plymouth-*
 ## 셸 인프라 (기본 활성 플러그인이 부름)
 
 idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helper는 기본 활성
-플러그인에서도 호출된다. 고아 락 복구만 의도적으로 비활성 상태를 유지한다.
+플러그인에서도 호출된다.
 
 | command | plugin | class | action |
 | --- | --- | --- | --- |
 | `omarchy-launch-screensaver` | idle | SAFE | package (0.11.0). 짝 헬퍼 `omarchy-screensaver` 와 함께 스테이징 — 하나만 올리면 창이 뜨고 본체가 127 로 즉시 죽는다. `tests/data/closure-exceptions.tsv` 예외 행 회수 |
 | `omarchy-system-lock` | idle | SAFE | package — 메뉴와 같은 잠금 경로. `omarchy-apply-lock`의 PAM 설정이 전제 |
 | `omarchy-system-wake` | idle / lock | SAFE | package (0.11.0). idle 플러그인 종료 경로와 lock 플러그인의 `runWake()` 양쪽이 부른다. 자체 체인(brightness-display/brightness-keyboard/hyprland-monitor-clamshell) 전부 staged |
-| `omarchy-hyprland-session-locked` | lock | SAFE | package (4.5.0-6). 컴포지터가 세션 잠금을 쥐고 있는지 본다. 아래 헬퍼만 부른다 |
-| `omarchy-hyprland-session-lock-stranded` | lock | ADAPTED | package (4.5.0-6), 패치 0009. 셸이 뜰 때 `strandedLockCheckProc` 가 부른다. 잠근 채 죽은 셸의 잠금이면 새 셸이 이어받게 한다. 다른 quickshell/hyprlock 이 살아 있으면 보류한다. 이어받는 동안만 `misc:allow_session_lock_restore` 를 켠다(`RUNTIME_STARTUP.md` §26) |
+| `omarchy-hyprland-session-locked` | lock | SAFE | package (4.5.0-7). 컴포지터가 세션 잠금을 쥐고 있는지 본다. 아래 헬퍼만 부른다 |
+| `omarchy-hyprland-session-lock-stranded` | lock | ADAPTED | package (4.5.0-7), 패치 0009. 셸이 뜰 때 `strandedLockCheckProc` 가 부른다. 잠근 채 죽은 셸의 잠금이면 새 셸이 이어받게 한다. 다른 quickshell 이나 알려진 잠금 프로그램이 살아 있으면 보류한다. 이어받는 동안만 `misc:allow_session_lock_restore` 를 켠다(`RUNTIME_STARTUP.md` §26) |
 | `omarchy-brightness-keyboard` | lock | SAFE | package (0.11.0). lock 의 `runBlank()` 가 부른다. `omarchy-osd`(staged)만 호출 |
 | `omarchy-battery-low` | battery | SAFE | package — v0.9. battery 플러그인(기본 활성)이 10% 이하에서 부른다. 체인은 omarchy-notification-send + omarchy-hook 뿐이라 verbatim |
 | `omarchy-powerprofiles-set` | battery | SAFE | package — `omarchy-powerprofiles-list`와 함께 스테이징 |
@@ -338,8 +338,8 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-system` | SAFE | package | 4.5.0. `logout`/`reboot`/`shutdown` 을 인자로 받는다(4.0.5 의 세 헬퍼를 대신함). osd/state/close-all 전이 |
 | `omarchy-system-sleep-monitor` | SAFE | package | `omarchy-sleep-lock.service` 가 부른다. logind 의 PrepareForSleep 을 기다리며 절전을 잠시 미루는 inhibitor 를 쥔다. root 불필요 |
 | `omarchy-system-sleep-lock` | ADAPTED | package | 패치 0007. 위 감시가 절전 직전에 부른다. 다른 프로그램이 이미 잠갔으면 그대로 끝낸다. 셸에 잠금을 요청하고 secure 를 확인한다. 시간 안에 못 잠그면 절전은 진행되고 critical 알림을 남긴다 |
-| `omarchy-hyprland-session-locked` | SAFE | package | 4.5.0-6. 세션 잠금 판별. `omarchy-hyprland-session-lock-stranded` 만 부른다 |
-| `omarchy-hyprland-session-lock-stranded` | ADAPTED | package | 패치 0009. 4.5.0-6. 고아 잠금 판별과 회수 준비(#20) |
+| `omarchy-hyprland-session-locked` | SAFE | package | 4.5.0-7. 세션 잠금 판별. `omarchy-hyprland-session-lock-stranded` 만 부른다 |
+| `omarchy-hyprland-session-lock-stranded` | ADAPTED | package | 패치 0009. 4.5.0-7. 고아 잠금 판별과 회수 준비(#20) |
 | `omarchy-hw-recover-internal-monitor` | SAFE | package | `omarchy-recover-internal-monitor.service` 가 세션 시작 전에 부른다. 외부 모니터가 없으면 `internal-monitor-disable.lua` 토글만 지운다 |
 | `omarchy-system-lock` | SAFE | package | 메뉴 `system.lock`. `omarchy-shell lock lock`. `omarchy-apply-lock` 이 만든 PAM 서비스가 있어야 실제로 잠긴다 |
 | `omarchy-system-stats` | SAFE | package | 0.10.0. 바 monitor 위젯 구동 기계. /proc 읽기 + top(procps-ng)뿐, 외부 omarchy 의존 0 |
@@ -578,7 +578,7 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-restart-audio` | SAFE | package | audio-tuning 전이. v0.12.0에서 `omarchy-launch-floating-terminal-with-presentation` 프레젠테이션 체인까지 스테이징해 `update.hardware.audio` 메뉴 행의 실행 결손을 닫았다 |
 | `omarchy-restart-bluetooth` | SAFE | package | 0.8.0 verbatim stage. rfkill unblock/list bluetooth |
 | `omarchy-restart-hyprsunset` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
-| `omarchy-restart-shell` | ADAPTED | wrapper | compat 적응 카피(`overlay/compat/bin/omarchy-restart-shell`)가 락 조회·종료 대기·재기동을 직접 구현한다(PR #18에서 실행 명령 통합). 원본은 잠긴 세션에서도 재시작한 뒤 다시 잠그지만, 우리는 잠긴 동안 재시작을 거부한다. 그래서 verbatim 이 아니라 락 인지 재시작 프런트로 대체한다. `tests/data/closure-exceptions.tsv` 예외 행 회수 |
+| `omarchy-restart-shell` | ADAPTED | wrapper | compat 적응 카피(`overlay/compat/bin/omarchy-restart-shell`)가 락 조회·종료 대기·재기동을 직접 구현한다(PR #18에서 실행 명령 통합). 원본도 셸이 잠금을 쥐고 있으면 거부하지만, 셸이 답하지 않으면 그대로 재시작한다. 셸이 쥐지 않은 잠금이면 재시작 뒤 잠금을 요청하는데, hyprlock 이 쥔 잠금이면 셸이 거부당해 죽는다(`RUNTIME_STARTUP.md` §22.4). 우리는 상태를 모르면 거부하고, 잠금을 요청하지 않는다. 그래서 verbatim 이 아니라 락 인지 재시작 프런트로 대체한다. `tests/data/closure-exceptions.tsv` 예외 행 회수 |
 | `omarchy-restart-trackpad` | SAFE | package | 0.8.0 verbatim stage. i2c_hid_acpi 언바인드/바인드 + modprobe |
 | `omarchy-restart-wifi` | SAFE | package | 0.8.0 verbatim stage. rfkill + nmcli radio |
 | `omarchy-restart-xcompose` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |

@@ -59,6 +59,7 @@ EOF
 # history follows doctor's warning path without an external interpreter.
 cat >"$fake_bin/jq" <<'EOF'
 #!/usr/bin/env bash
+[[ $* == '-r .bool' ]] && exec /usr/bin/jq "$@"
 query='if type == "array" then length else empty end'
 [[ $# -eq 3 && $1 == -r && $2 == "$query" && -r $3 ]] || exit 2
 payload=$(<"$3")
@@ -87,7 +88,12 @@ case ${1:-} in
   *) exit 2 ;;
 esac
 EOF
-for cmd in hyprctl quickshell; do printf '#!/usr/bin/env bash\nexit 0\n' >"$fake_bin/$cmd"; done
+printf '#!/usr/bin/env bash\nexit 0\n' >"$fake_bin/quickshell"
+cat >"$fake_bin/hyprctl" <<'EOF'
+#!/usr/bin/env bash
+[[ $* == "-j getoption misc:allow_session_lock_restore" ]] && printf '{"bool":%s}\n' "${TEST_DOCTOR_LOCK_RESTORE:-false}"
+exit 0
+EOF
 chmod +x "$fake_bin/pgrep" "$fake_bin/qs" "$fake_bin/pacman" "$fake_bin/hyprctl" "$fake_bin/quickshell"
 mkdir -p "$prefix/upstream/bin"
 cat >"$prefix/upstream/bin/omarchy-shell" <<'EOF'
@@ -245,6 +251,11 @@ assert_contains "$out" "WARN: lock before suspend is masked" "a masked sleep loc
 out=$(TEST_DOCTOR_HYPRIDLE=1 run_doctor); code=$?
 assert_eq "$code" "0" "hypridle alongside is not a failure"
 assert_contains "$out" "WARN: hypridle is running" "a second locker is reported"
+[[ $out == *allow_session_lock_restore* ]] && x=1 || x=0
+assert_eq "$x" "0" "no lock takeover warning while Hyprland refuses it"
+out=$(TEST_DOCTOR_LOCK_RESTORE=true run_doctor); code=$?
+assert_eq "$code" "0" "an open lock takeover is not a failure"
+assert_contains "$out" "WARN: Hyprland misc:allow_session_lock_restore is on" "an open lock takeover is reported"
 
 # M9: 테마 런타임 점검. 부재는 §66 상 실패가 아니라 WARN, 존재는 PASS.
 # (run_doctor pins COO_OMARCHY_STATE_DIR to this sandbox path.)

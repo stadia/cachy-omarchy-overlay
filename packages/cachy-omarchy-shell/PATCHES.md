@@ -142,7 +142,9 @@ it over. Hyprland allows that only with `misc:allow_session_lock_restore`. Upstr
 the supervisor gives up. Left on, hyprlock can take the lock from a live shell, and unlocking hyprlock then opens the
 session while the shell still reports it locked, so later locks do nothing (measured, `docs/RUNTIME_STARTUP.md`
 §26). `omarchy-hyprland-session-lock-stranded` now turns the option on only until the shell holds the lock, at most
-about 10 seconds, and leaves an option that is already on alone. Covered by
+about 10 seconds, and leaves an option that the user turned on alone. A marker in the runtime directory tells the
+two apart, so an interrupted recovery is closed by the next one. Closing is checked and tried again, and a failed
+recovery is reported in the journal. The guard also knows swaylock, gtklock and waylock now. Covered by
 `tests/runtime/test_stranded_lock.sh`.
 
 Upstream issue: not filed.

@@ -1616,8 +1616,8 @@ keybinding invocation
 It should also report installed package versions:
 
 ```text
-Upstream Omarchy runtime: 4.5.0-6
-Overlay integration:      1.0.2-10
+Upstream Omarchy runtime: 4.5.0-7
+Overlay integration:      1.0.2-11
 ```
 
 ---
@@ -2109,7 +2109,7 @@ All must be true:
 
 잠금 공존 실측(`docs/RUNTIME_STARTUP.md` §22, §26)이 남긴 결정: ext-session-lock 은 클라이언트 하나만
 쥐고, 거부당하면 quickshell 은 프로토콜 오류로 죽는다. 셸이 잠근 채 죽으면 새 셸이 그 잠금을 이어받는다.
-다른 quickshell/hyprlock 이 살아 있으면 이어받지 않으며, Hyprland 의 `misc:allow_session_lock_restore` 는
+다른 quickshell 이나 알려진 잠금 프로그램이 살아 있으면 이어받지 않으며, Hyprland 의 `misc:allow_session_lock_restore` 는
 이어받는 동안만 켠다(패치 0009, `tests/runtime/test_stranded_lock.sh`). 상시로 켜지 않는다.
 
 ---

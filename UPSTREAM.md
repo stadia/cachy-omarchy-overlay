@@ -159,7 +159,7 @@ CachyOS에서 `omarchy.menu`를 쓰려면 공식 OS가 아니라 **핀된 런타
 
 ## Known limitations (미해결)
 
-현재 제한은 README의 "Known gaps"와 `docs/RUNTIME_STARTUP.md` §6·§22.4·§23에
+현재 제한은 README의 "Known gaps"와 `docs/RUNTIME_STARTUP.md` §6·§23·§26에
 기록한다. 4.5.0 라이브 Wayland 인수 검증은 아직 수행하지 않았으며, 위 환경 표의
 자동 테스트 결과와 이전 핀의 공존 실측을 구분한다. 삭제된 §3·§7–§19는
 `git show v1.0.2:docs/RUNTIME_STARTUP.md`로 읽는다.

@@ -185,6 +185,12 @@ if command -v pgrep >/dev/null 2>&1 && pgrep -x hypridle >/dev/null 2>&1; then
   warn "hypridle is running: if it starts hyprlock at the same moment as Omarchy locks, the Omarchy shell crashes and restarts; use only one of them (remove the lock from hypridle, or run: systemctl --user mask --now $sleep_unit)"
 fi
 
+# With this option on, another locker can take the lock from the Omarchy shell,
+# which goes on believing that it holds it. Recovery turns it on for seconds only.
+if [[ $(timeout 2s hyprctl -j getoption misc:allow_session_lock_restore 2>/dev/null | jq -r '.bool' 2>/dev/null) == true ]]; then
+  warn "Hyprland misc:allow_session_lock_restore is on: if hyprlock or another locker runs over the Omarchy lock screen, unlocking it opens the session and Omarchy stops locking; turn it off unless you need it (normal for a few seconds while a lock is being recovered)"
+fi
+
 # UWSM sources /usr/share/uwsm/env-hyprland.d/10-cachy-omarchy for the
 # graphical session. Without the inherited value, bare /usr/bin helpers cannot
 # locate their runtime tree.
