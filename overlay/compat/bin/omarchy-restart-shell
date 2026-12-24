@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # 락 인지 셸 재시작. 업스트림 헬퍼/메뉴가 부르는 `omarchy-restart-shell` 자리를
-# 채운다 (SPEC 44). 업스트림 원본은 미스테이징 omarchy-hyprland-session-locked
-# (의도적 milestone=blocked)와 omarchy-system-sleep-lock 을 전제하므로 verbatim
-# 을 올리지 않고, 기동은 업스트림 omarchy-launch-shell, IPC 는 omarchy-shell 에
+# 채운다 (SPEC 44). 업스트림 원본은 셸이 답하지 않으면 그대로
+# 재시작하고, 셸이 쥐지 않은 잠금이면 재시작 뒤 잠금을 요청한다(hyprlock 이 쥐고
+# 있으면 셸이 거부당해 죽는다). 우리는 상태를 모르면 거부하고 잠금을 요청하지
+# 않으므로 verbatim 을 올리지 않고, 기동은 업스트림 omarchy-launch-shell, IPC 는 omarchy-shell 에
 # 맡기고(basecamp/omarchy @ 핀, MIT) 락 판정·kill·재기동만 여기서 한다.
 set -uo pipefail
 
@@ -33,9 +34,8 @@ cmd_restart() {
     || fail "셸 트리를 찾을 수 없다: $OMARCHY_PATH/shell/shell.qml"
 
   # 세션이 잠긴 동안 재시작하면 화면 잠금 클라이언트(hyprlock)가 함께 죽어
-  # 세션이 Hyprland failsafe 뒤에 갇힌다(RUNTIME_STARTUP §22.4). 고아 락을
-  # 판별해 재획득까지 시도하는 업스트림 omarchy-hyprland-session-locked 경로는
-  # 범위 밖(closure-exceptions.tsv 의 blocked 행) — 우리는 거부만 한다.
+  # 세션이 Hyprland failsafe 뒤에 갇힌다(RUNTIME_STARTUP §22.4). 셸이
+  # 잠근 채 죽었을 때는 새 셸이 스스로 잠금을 이어받는다(§26) — 여기서는 거부만 한다.
   #
   # 잘못 진행하면 hyprlock 을 죽여 세션이 갇히는 중대 사고이고, 잘못 거부하면
   # 재시작 한 번을 손해 보는 경미한 사고이기 때문에 **허용 목록**으로 판정한다:

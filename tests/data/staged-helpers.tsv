@@ -108,8 +108,8 @@ verbatim	omarchy-system	menu style.bar and session lifecycle (4.5.0: logout, reb
 verbatim	omarchy-hyprland-window-close-all	menu style.bar and session lifecycle
 verbatim	omarchy-state	menu style.bar and session lifecycle
 verbatim	omarchy-toggle-bar	menu style.bar and session lifecycle
-absent	omarchy-hyprland-session-locked	unsafe: stranded-lock recovery crashes quickshell (RUNTIME_STARTUP §22)
-absent	omarchy-hyprland-session-lock-stranded	unsafe: wraps session-locked (4.0.5); stranded-lock recovery crashes quickshell
+verbatim	omarchy-hyprland-session-locked	stranded-lock recovery (#20)
+exec	omarchy-hyprland-session-lock-stranded	patched upstream helper (0009): stranded-lock recovery (#20)
 exec	omarchy-theme-set	theme chain, Tier A
 exec	omarchy-theme-set-templates	theme chain, Tier A
 exec	omarchy-theme-color	theme chain, Tier A

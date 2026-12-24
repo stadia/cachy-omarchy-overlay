@@ -12,7 +12,7 @@
 | Commit | `ac2690cd7be4f47e4a255f5e2e78d904d436b068` |
 | Channel | stable |
 | Source license | MIT (Copyright David Heinemeier Hansson) |
-| Known compatibility patches | `0001-stop-plugin-watcher-on-shell-exit.patch` (Quickshell `Io.Process` orphan cleanup, `docs/RUNTIME_STARTUP.md` §"역사 기록"), `0002-cancel-polkit-flow-before-session-lock.patch` (Polkit 인증 흐름을 세션 잠금 전에 취소), `0003-adapt-menu-keybindings-to-cachy-hyprland.patch` (`omarchy-menu-keybindings` 를 CachyOS Hyprland 설정에 맞춤), `0004-load-helpers-before-toggles.patch` (창 효과 토글이 쓰는 helpers 를 `toggles.lua` 가 직접 로드), `0005-convert-saved-layouts-before-default-change.patch` (4.0.5 레이아웃 파일을 기본값 변경 전에 변환), `0006-offer-only-generated-locales.patch` (생성된 로케일의 언어만 표시), `0007-leave-foreign-locks-and-retry-lock-warning.patch` (다른 프로그램이 이미 잠근 세션에는 셸 잠금을 요청하지 않고, 잠금 실패 알림을 다시 시도), `0008-skip-screensaver-without-ttfx-and-draw-default-text.patch` (`ttfx` 가 없으면 스크린세이버를 띄우지 않고, 사용자 문구 파일이 없거나 `ttfx` 가 그리지 못하면 패키지의 `CACHYOS` 문구를 그림) |
+| Known compatibility patches | `0001-stop-plugin-watcher-on-shell-exit.patch` (Quickshell `Io.Process` orphan cleanup, `docs/RUNTIME_STARTUP.md` §"역사 기록"), `0002-cancel-polkit-flow-before-session-lock.patch` (Polkit 인증 흐름을 세션 잠금 전에 취소), `0003-adapt-menu-keybindings-to-cachy-hyprland.patch` (`omarchy-menu-keybindings` 를 CachyOS Hyprland 설정에 맞춤), `0004-load-helpers-before-toggles.patch` (창 효과 토글이 쓰는 helpers 를 `toggles.lua` 가 직접 로드), `0005-convert-saved-layouts-before-default-change.patch` (4.0.5 레이아웃 파일을 기본값 변경 전에 변환), `0006-offer-only-generated-locales.patch` (생성된 로케일의 언어만 표시), `0007-leave-foreign-locks-and-retry-lock-warning.patch` (다른 프로그램이 이미 잠근 세션에는 셸 잠금을 요청하지 않고, 잠금 실패 알림을 다시 시도), `0008-skip-screensaver-without-ttfx-and-draw-default-text.patch` (`ttfx` 가 없으면 스크린세이버를 띄우지 않고, 사용자 문구 파일이 없거나 `ttfx` 가 그리지 못하면 패키지의 `CACHYOS` 문구를 그림), `0009-recover-stranded-lock-without-open-takeover.patch` (잠근 채 죽은 셸의 잠금을 새 셸이 이어받는 동안만 Hyprland 의 잠금 넘겨받기를 허용) |
 | Last tested CachyOS environment | CachyOS, kernel 7.3.9-2-cachyos, Hyprland 0.57.2, Quickshell 0.3.2, Qt 6.12.1. `omarchy`/`omarchy-settings` 미설치. 2026-12-24 `bin/update-upstream --to 4.5.0` 로 핀을 옮기고 재빌드 후 테스트 58개 중 52개 통과·6개 skip(라이브 Wayland)·0개 실패. 헤드리스 sway + 가짜 Hyprland IPC(임시 HOME)에서 셸 기동·바·배경·메뉴·한국어 표시를 화면 캡처로 확인했고, Hyprland 0.57.2 `--verify-config` 로 toggle·레이아웃 체인이 `config ok`. 실제 Hyprland 세션 실측(`COO_RUN_LIVE=1`)과 화면 잠금은 아직. |
 
 이전 핀(`v4.0.5`, `94a8fbc2d`)에 대한 실측 기록은 위 표를 이 핀으로 갱신하기
@@ -150,13 +150,8 @@ uwsm 패키지(`cachy-omarchy-shell` 의 hard depends) 소유다. M3 시절의
   install/remove 계열과 같은 패키지/설치 경로 경계
 - XF86 media 키의 자동 주입 (M10 D6)
 - `omarchy-system-factory-reset` / `-finish` (Omarchy ISO `@factory` 전제)
-- 고아 락 복구 헬퍼 `omarchy-hyprland-session-locked` /
-  `omarchy-hyprland-session-lock-stranded` — 이전 공존 크래시 이후 미스테이징 유지.
-  4.0.5 가드는 다른 quickshell/qs/hyprlock 생존 시 exit 2(미정)로 회수를 보류한다.
-  이 가드의 안전성과 크래시 후 복구는 [#20](https://github.com/stadia/cachy-omarchy-overlay/issues/20) 라이브 검증 대기.
 
 바·알림·OSD·idle·lock 플러그인 자체는 업스트림 기본값대로 활성이다.
-고아 락 복구 경로만 헬퍼 부재(exit 127)로 비활성화한다.
 
 ## Minimum safe subset
 
@@ -164,7 +159,7 @@ CachyOS에서 `omarchy.menu`를 쓰려면 공식 OS가 아니라 **핀된 런타
 
 ## Known limitations (미해결)
 
-현재 제한은 README의 "Known gaps"와 `docs/RUNTIME_STARTUP.md` §6·§22.4·§23에
+현재 제한은 README의 "Known gaps"와 `docs/RUNTIME_STARTUP.md` §6·§23·§26에
 기록한다. 4.5.0 라이브 Wayland 인수 검증은 아직 수행하지 않았으며, 위 환경 표의
 자동 테스트 결과와 이전 핀의 공존 실측을 구분한다. 삭제된 §3·§7–§19는
 `git show v1.0.2:docs/RUNTIME_STARTUP.md`로 읽는다.

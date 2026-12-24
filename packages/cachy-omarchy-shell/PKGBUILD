@@ -1,7 +1,7 @@
 # Maintainer: Cachy Omarchy Overlay
 pkgname=cachy-omarchy-shell
 pkgver=4.5.0
-pkgrel=5
+pkgrel=7
 pkgdesc='Pinned Omarchy Quattro shell runtime for CachyOS (no omarchy-settings)'
 arch=('any')
 url='https://github.com/basecamp/omarchy'
@@ -117,6 +117,7 @@ _patches=(
   '0006-offer-only-generated-locales.patch'
   '0007-leave-foreign-locks-and-retry-lock-warning.patch'
   '0008-skip-screensaver-without-ttfx-and-draw-default-text.patch'
+  '0009-recover-stranded-lock-without-open-takeover.patch'
 )
 
 if [[ -n ${COO_OMARCHY_GIT:-} ]]; then
@@ -133,7 +134,8 @@ sha256sums=('SKIP'
             'ec91f5a4569f787a0591153ce204fac8bf32ae806b0f6b180d0c9dcc05ccbbfa'
             'd92df7471d3d5c4c9428f4707e427382fed1dc364f92121f1ee434d3406db7fd'
             '4add575bb6b0afc08366037d198db82298831cdd0feb6fc60e0ff7796f27fece'
-            'ce83c4302affb4f945075bd26dec6f06aa7cc627a8dfe7234b4729087ee6d971')
+            'ce83c4302affb4f945075bd26dec6f06aa7cc627a8dfe7234b4729087ee6d971'
+            '1c751230268497cb1749591b0f0d3eff2bd77be7ab138e1490166a38a866fde2')
 
 prepare() {
   local patch

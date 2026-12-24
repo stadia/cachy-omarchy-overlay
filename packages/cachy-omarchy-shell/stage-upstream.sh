@@ -432,6 +432,9 @@ helpers=(
   omarchy-system-sleep-monitor
   omarchy-system-sleep-lock
   omarchy-hw-recover-internal-monitor
+  # 잠근 채 죽은 셸의 잠금을 새 셸이 이어받을지 판별한다(lock/Service.qml, 패치 0009, #20).
+  omarchy-hyprland-session-locked
+  omarchy-hyprland-session-lock-stranded
 )
 
 for helper in "${helpers[@]}"; do

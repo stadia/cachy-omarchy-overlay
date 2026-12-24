@@ -20,8 +20,8 @@ Two Arch packages are produced.
 
 | Package | Version | Role |
 |---|---|---|
-| `cachy-omarchy-shell` | 4.5.0-5 | The pinned Omarchy Quattro shell runtime (Quickshell tree, `omarchy-settings` excluded) |
-| `cachy-omarchy-overlay` | 1.0.2-9 | The CachyOS integration layer (wrapper commands, Hyprland bindings, defaults) |
+| `cachy-omarchy-shell` | 4.5.0-7 | The pinned Omarchy Quattro shell runtime (Quickshell tree, `omarchy-settings` excluded) |
+| `cachy-omarchy-overlay` | 1.0.2-11 | The CachyOS integration layer (wrapper commands, Hyprland bindings, defaults) |
 
 The upstream pin is managed by `upstream.lock` (currently `basecamp/omarchy @ v4.5.0`,
 `ac2690c`).
@@ -265,10 +265,9 @@ clipboard history, fails; no fallback is shipped.
 `cachy-omarchy-doctor` warns when it is missing. OCR, QR and screen recording do not use it.
 The menu lists only languages whose locale is already generated: generate other
 locales yourself (`/etc/locale.gen`, `locale-gen`), since the helper that does it is not staged.
-Stranded-lock recovery remains disabled: both session-lock helpers are intentionally
-unstaged after the earlier coexistence crash (`docs/RUNTIME_STARTUP.md` §22.4).
-The 4.0.5 guard awaits live validation in [#20](https://github.com/stadia/cachy-omarchy-overlay/issues/20);
-the current pin has automated test evidence, but no live Wayland acceptance run yet
+If the shell dies while the session is locked, the next shell takes the lock over and shows
+the lock screen again (`docs/RUNTIME_STARTUP.md` §26). The current pin has automated test
+evidence, but no full live Wayland acceptance run yet
 (see `UPSTREAM.md`). Release history is in the git tags
 (`git tag`).
 

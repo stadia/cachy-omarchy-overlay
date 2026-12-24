@@ -19,8 +19,8 @@ SUPER + K      →  Omarchy 스타일 키바인딩 뷰어
 
 | 패키지 | 버전 | 역할 |
 |---|---|---|
-| `cachy-omarchy-shell` | 4.5.0-5 | 핀된 Omarchy Quattro 셸 런타임 (Quickshell 트리, `omarchy-settings` 제외) |
-| `cachy-omarchy-overlay` | 1.0.2-9 | CachyOS 통합 계층 (래퍼 명령, Hyprland 바인딩, 기본값) |
+| `cachy-omarchy-shell` | 4.5.0-7 | 핀된 Omarchy Quattro 셸 런타임 (Quickshell 트리, `omarchy-settings` 제외) |
+| `cachy-omarchy-overlay` | 1.0.2-11 | CachyOS 통합 계층 (래퍼 명령, Hyprland 바인딩, 기본값) |
 
 업스트림 핀은 `upstream.lock`이 관리한다 (현재 `basecamp/omarchy @ v4.5.0`,
 `ac2690c`).
@@ -263,11 +263,9 @@ rollback 전체가 실패한다. 끝난 뒤에는 `omarchy-restart-shell` 로 �
 fallback 은 제공하지 않는다. 없으면 `cachy-omarchy-doctor` 가 경고한다. OCR·QR·화면 녹화는 이것을 쓰지 않는다.
 메뉴에는 로케일이 이미 생성된 언어만 나온다. 로케일을 생성하는 헬퍼는
 스테이징하지 않으므로 다른 로케일은 직접 생성한다(`/etc/locale.gen`, `locale-gen`).
-고아 락 복구는 비활성 상태다. 이전 공존 실험의 크래시 때문에 두
-session-lock 헬퍼를 의도적으로 스테이징하지 않는다(`docs/RUNTIME_STARTUP.md` §22.4).
-4.0.5 가드의 라이브 검증은 [#20](https://github.com/stadia/cachy-omarchy-overlay/issues/20)에서
-진행할 예정이다. 현재 핀은 자동 테스트 근거만 있고 라이브 Wayland 인수 검증은
-아직이다(`UPSTREAM.md` 참고). 릴리스 이력은 git 태그
+셸이 화면을 잠근 채 죽으면 새로 뜬 셸이 잠금을 이어받아 잠금 화면을 다시 띄운다
+(`docs/RUNTIME_STARTUP.md` §26). 현재 핀은 자동 테스트 근거만 있고 전체 라이브 Wayland
+인수 검증은 아직이다(`UPSTREAM.md` 참고). 릴리스 이력은 git 태그
 (`git tag`)에 있다.
 
 ## 라이선스

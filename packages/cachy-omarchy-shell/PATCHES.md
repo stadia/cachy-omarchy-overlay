@@ -131,3 +131,22 @@ a wait. If the default fails too, the screensaver closes. The loop now follows t
 Upstream issue: none; upstream installs `ttfx` and the text file.
 
 Can remove when: `ttfx` can be a hard dependency and this package creates the text file.
+
+## Stranded lock recovery without open takeover
+
+Patch: `0009-recover-stranded-lock-without-open-takeover.patch`
+
+Reason: a shell that dies while the session is locked leaves the lock behind, and upstream lets the next shell take
+it over. Hyprland allows that only with `misc:allow_session_lock_restore`. Upstream turns it on for good in
+`default/hypr/looknfeel.lua`, which this package does not load; with it off the new shell is refused and dies until
+the supervisor gives up. Left on, hyprlock can take the lock from a live shell, and unlocking hyprlock then opens the
+session while the shell still reports it locked, so later locks do nothing (measured, `docs/RUNTIME_STARTUP.md`
+§26). `omarchy-hyprland-session-lock-stranded` now turns the option on only until the shell holds the lock, at most
+about 10 seconds, and leaves an option that the user turned on alone. A marker in the runtime directory tells the
+two apart, so an interrupted recovery is closed by the next one. Closing is checked and tried again, and a failed
+recovery is reported in the journal. The guard also knows swaylock, gtklock and waylock now. Covered by
+`tests/runtime/test_stranded_lock.sh`.
+
+Upstream issue: not filed.
+
+Can remove when: a refused lock no longer kills Quickshell and the shell notices when another client takes its lock.

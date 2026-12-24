@@ -1,0 +1,103 @@
+diff --git a/bin/omarchy-hyprland-session-lock-stranded b/bin/omarchy-hyprland-session-lock-stranded
+index 05b8a56cc..71b5aba6b 100755
+--- a/bin/omarchy-hyprland-session-lock-stranded
++++ b/bin/omarchy-hyprland-session-lock-stranded
+@@ -7,13 +7,95 @@
+ # Hyprland lets any client take over a held lock (misc:allow_session_lock_restore),
+ # so a shell that recovers a lock it merely sees can take the live lock screen of
+ # another shell, and strand it when it exits. A lock is stranded only while no
+-# other Quickshell or hyprlock is running; until then the answer is undetermined,
++# other Quickshell or known locker is running; until then the answer is undetermined,
+ # so the caller keeps asking until that locker exits or it gives up.
+ #
+ # Exits 0 stranded, 1 unlocked, 2 undetermined. The caller passes its own pid,
+ # as a crash re-execs the shell in place.
+-omarchy-hyprland-session-locked || exit
++# Hyprland hands a held lock over only with misc:allow_session_lock_restore, off
++# by default, and a shell it refuses dies. Left on, any other locker could take
++# the lock from a live shell, which would go on believing that it holds it and
++# never lock again. So turn it on only until this shell has taken the lock. The
++# marker tells our "on" from the user's; it names the helper whose job closing is.
++marker=${XDG_RUNTIME_DIR:-/run/user/$UID}/omarchy-session-lock-restore-${HYPRLAND_INSTANCE_SIGNATURE:-none}
+ 
+-if pgrep -u "$UID" -x 'quickshell|qs|hyprlock' | grep -qvxF "$1"; then
++note() {
++  logger -t omarchy-shell "Stranded session lock: $1"
++}
++
++restore_allowed() {
++  timeout 2s hyprctl -j getoption misc:allow_session_lock_restore 2>/dev/null | jq -r '.bool' 2>/dev/null
++}
++
++set_restore() {
++  timeout 2s hyprctl eval "hl.config({ misc = { allow_session_lock_restore = $1 } })" >/dev/null 2>&1
++}
++
++close_restore() {
++  set_restore false
++  [[ $(restore_allowed) == "false" ]] && rm -f "$marker"
++}
++
++closing_is_mine() {
++  [[ $(cat "$marker" 2>/dev/null) == "$$" ]]
++}
++
++close_when_taken() {
++  local taken=0 attempt deadline=$((SECONDS + 10))
++
++  while (( SECONDS < deadline )); do
++    sleep 0.2
++    closing_is_mine || return
++    if [[ $(timeout 1s omarchy-shell lock status 2>/dev/null | jq -r '.secure' 2>/dev/null) == "true" ]]; then
++      taken=1
++      break
++    fi
++  done
++  (( taken )) || note "the shell did not take the lock over within 10 seconds"
++
++  for (( attempt = 0; attempt < 30; attempt++ )); do
++    closing_is_mine || return
++    close_restore && return
++    sleep 1
++  done
++  note "cannot turn misc:allow_session_lock_restore off again; another locker could take the lock from the shell"
++}
++
++omarchy-hyprland-session-locked
++locked=$?
++if (( locked != 0 )); then
++  # Unlocked: nothing needs an option that an interrupted recovery left on.
++  (( locked == 1 )) && [[ -e $marker ]] && close_restore
++  exit "$locked"
++fi
++
++lockers=$(pgrep -u "$UID" -x 'quickshell|qs|hyprlock|swaylock|gtklock|waylock')
++(( $? > 1 )) && exit 2
++if [[ -n $lockers ]] && grep -qvxF "$1" <<<"$lockers"; then
++  exit 2
++fi
++
++case $(restore_allowed) in
++  true) [[ -e $marker ]] || exit 0 ;;
++  false) ;;
++  *)
++    note "cannot read misc:allow_session_lock_restore from Hyprland"
++    exit 2
++    ;;
++esac
++
++# Closing is arranged before opening.
++if ! echo "$$" 2>/dev/null >"$marker"; then
++  note "cannot write $marker"
+   exit 2
+ fi
++close_when_taken </dev/null >/dev/null 2>&1 &
++
++set_restore true
++if [[ $(restore_allowed) != "true" ]]; then
++  note "Hyprland did not turn on misc:allow_session_lock_restore"
++  close_restore
++  exit 2
++fi
++
++exit 0
