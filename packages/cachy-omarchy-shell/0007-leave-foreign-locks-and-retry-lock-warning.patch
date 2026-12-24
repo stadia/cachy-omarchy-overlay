@@ -1,0 +1,55 @@
+diff --git a/bin/omarchy-system-sleep-lock b/bin/omarchy-system-sleep-lock
+index d9c69f767..991ceb371 100755
+--- a/bin/omarchy-system-sleep-lock
++++ b/bin/omarchy-system-sleep-lock
+@@ -64,11 +64,31 @@ lock_ipc() {
+     timeout --kill-after=0.1s "$seconds" omarchy-shell "$@"
+ }
+ 
++# Another locker, such as hyprlock, may already hold the session. It is locked
++# then, and asking the shell too would kill it: Hyprland refuses the second lock
++# and Quickshell dies of the protocol error. Hyprland reports a held lock as LOCK
++# in solitaryBlockedBy. An unreadable answer counts as unlocked.
++session_locked() {
++  local remaining limit=500 seconds
++  remaining=$(remaining_ms)
++  (( remaining > 0 )) || return 1
++  (( limit < remaining )) || limit=$remaining
++  printf -v seconds '0.%03d' "$limit"
++
++  timeout --kill-after=0.1s "$seconds" hyprctl -j monitors 2>/dev/null |
++    jq -e 'any(.[]; .solitaryBlockedBy // [] | index("LOCK"))' >/dev/null 2>&1
++}
++
+ # The shell answers refusals on stdout with a zero exit, so the reply is the
+ # only way to spot a lock it can never perform. Nothing else needs inspecting:
+ # the status poll is what confirms success, and re-requesting is idempotent, so
+ # a request that may not have landed costs nothing to repeat.
+ request_lock() {
++  # The shell's own lock is left to the status poll, which waits until it is secure.
++  if session_locked && [[ $(lock_state) != "locking" ]]; then
++    exit 0
++  fi
++
+   case $(lock_ipc "$lock_timeout_ms" lock lock 2>/dev/null) in
+     missing-pam) report_unsecured "no lock screen is configured" "$(omarchy-i18n lock.unlockedNoLockScreen)" ;;
+   esac
+@@ -98,9 +118,15 @@ report_unsecured() {
+   printf 'omarchy-system-sleep-lock: suspending without a secure lock (%s)\n' \
+     "$1" >&2
+ 
+-  omarchy-notification-send -u critical -g 󰌾 \
+-    "$(omarchy-i18n lock.didNotLock)" \
+-    "$2" >/dev/null 2>&1 || true
++  # A hung shell can neither lock nor show this, so do not wait for it. A user
++  # unit of its own outlives this one and retries until the warning is shown,
++  # also after resume: the unit's timers stand still while the machine sleeps.
++  local warning=(omarchy-notification-send -u critical -g 󰌾 "$(omarchy-i18n lock.didNotLock)" "$2")
++  timeout --kill-after=0.1s 0.5s "${warning[@]}" >/dev/null 2>&1 ||
++    timeout --kill-after=0.1s 1s systemd-run --user --quiet --collect \
++      --property=Restart=on-failure --property=RestartSec=5 --property=RuntimeMaxSec=5 \
++      --property=StartLimitIntervalSec=600 --property=StartLimitBurst=30 \
++      -- "${warning[@]}" >/dev/null 2>&1 || true
+ 
+   exit 1
+ }

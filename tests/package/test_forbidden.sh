@@ -23,8 +23,8 @@ fi
 # /usr/bin/omarchy-* 는 SPEC §45 노출 심링크다 (Task 1) — stage-upstream.sh
 # 의 helpers 배열이 소유를 선언하는 것과 같은 이름 규칙이라 여기서도 허용한다.
 # omarchy.ttf 는 메뉴 글리프 글꼴이다 — fontconfig 가 보는 곳에 있어야 해서 이
-# 파일 하나만 자기 디렉터리로 나간다.
-allowed_regex='^/usr/share/(cachy-omarchy|licenses/cachy-omarchy-shell)/|^/usr/share/fonts/omarchy/omarchy\.ttf$|^/usr/bin/omarchy-[a-z0-9-]+$'
+# 파일 하나만 자기 디렉터리로 나간다. 사용자 유닛은 SPEC §17 "User units" 의 둘뿐이다.
+allowed_regex='^/usr/share/(cachy-omarchy|licenses/cachy-omarchy-shell)/|^/usr/share/fonts/omarchy/omarchy\.ttf$|^/usr/bin/omarchy-[a-z0-9-]+$|^/usr/lib/systemd/user/(graphical-session\.target\.wants/)?omarchy-sleep-lock\.service$|^/usr/lib/systemd/user/(graphical-session-pre\.target\.wants/)?omarchy-recover-internal-monitor\.service$'
 for f in "${files[@]}"; do
   if [[ ! $f =~ $allowed_regex ]]; then
     printf 'FAIL: P10 unowned path %s\n' "$f"

@@ -893,6 +893,23 @@ refuses while the session is locked, stops the running shell
 with `quickshell kill` (a clean exit, so the supervisor does not double-start it) and
 relaunches through Hyprland. IPC is the upstream `omarchy-shell`.
 
+## User units
+
+The shell itself never runs from a unit. Session helpers that do not draw on the
+display may use the verbatim upstream user unit instead of a reimplementation. The
+package enables a unit by shipping the `.wants` link its `WantedBy=` names; it never
+writes to the user's home and ships no system unit. The list is closed, and
+`tests/package/test_user_units.sh` enforces it:
+
+| Unit | Why it is on by default |
+| --- | --- |
+| `omarchy-sleep-lock.service` | Locks the session before suspend. Without it the machine wakes up unlocked. |
+| `omarchy-recover-internal-monitor.service` | Clears the "Laptop Display Off" toggle before login when no external display is connected. Without it the session can start with no visible display. |
+
+A user turns one off with `systemctl --user mask <unit>`. logind's inhibitor window
+stays at the system default: upstream raises it to 15 seconds with a system-wide
+drop-in, which this package does not ship.
+
 Migration from the former systemd unit requires
 `cachy-omarchy-bindings --force` to refresh the live bindings copy. The same applies
 when upgrading from a release whose bindings copy runs the removed
@@ -1595,8 +1612,8 @@ keybinding invocation
 It should also report installed package versions:
 
 ```text
-Upstream Omarchy runtime: 4.5.0-1
-Overlay integration:      1.0.2-8
+Upstream Omarchy runtime: 4.5.0-2
+Overlay integration:      1.0.2-9
 ```
 
 ---
@@ -2041,9 +2058,10 @@ intentionally excluded" and `docs/RUNTIME_DEPENDENCIES.md`.
   `omarchy-hw-match`, and `omarchy-restart-audio`. Matching templates live
   under `$OMARCHY_PATH/default/audio/` and
   `default/systemd/user/omarchy-speaker-tuning.service`. The package does
-  not write `~/.config/pipewire` or enable user units; `omarchy-audio-tuning
-  on` copies those templates. Other shipped user units (`omarchy-crash-watch`
-  and friends) stay unstaged.
+  not write `~/.config/pipewire` or enable this unit; `omarchy-audio-tuning
+  on` copies those templates. The user units the package does enable are
+  listed in §17; the remaining upstream units (`omarchy-crash-watch` and
+  friends) stay unstaged.
 - Brightness: `omarchy-brightness-display{,-ddc,-apple}`, `omarchy-hw-display`,
   `omarchy-hyprland-monitor-focused{,-apple}`. The bar's `omarchy-monitor-state`
   already calls this chain. `brightnessctl`, `ddcutil`, and `lsp-plugins-lv2`

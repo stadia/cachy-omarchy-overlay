@@ -1,7 +1,7 @@
 # Maintainer: Cachy Omarchy Overlay
 pkgname=cachy-omarchy-shell
 pkgver=4.5.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Pinned Omarchy Quattro shell runtime for CachyOS (no omarchy-settings)'
 arch=('any')
 url='https://github.com/basecamp/omarchy'
@@ -115,6 +115,7 @@ _patches=(
   '0004-load-helpers-before-toggles.patch'
   '0005-convert-saved-layouts-before-default-change.patch'
   '0006-offer-only-generated-locales.patch'
+  '0007-leave-foreign-locks-and-retry-lock-warning.patch'
 )
 
 if [[ -n ${COO_OMARCHY_GIT:-} ]]; then
@@ -129,7 +130,8 @@ sha256sums=('SKIP'
             '66ed870b47103b8e680c40528ff0fe888c9eca7f3c3d9f49af068a64e3fe7e55'
             'ba7b04fdc762fe70c8e8db57b6c1d28d3f9f887435cadeac49281a040810fe9e'
             'ec91f5a4569f787a0591153ce204fac8bf32ae806b0f6b180d0c9dcc05ccbbfa'
-            'd92df7471d3d5c4c9428f4707e427382fed1dc364f92121f1ee434d3406db7fd')
+            'd92df7471d3d5c4c9428f4707e427382fed1dc364f92121f1ee434d3406db7fd'
+            '4add575bb6b0afc08366037d198db82298831cdd0feb6fc60e0ff7796f27fece')
 
 prepare() {
   local patch

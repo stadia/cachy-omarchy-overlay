@@ -19,8 +19,8 @@ SUPER + K      →  Omarchy 스타일 키바인딩 뷰어
 
 | 패키지 | 버전 | 역할 |
 |---|---|---|
-| `cachy-omarchy-shell` | 4.5.0-1 | 핀된 Omarchy Quattro 셸 런타임 (Quickshell 트리, `omarchy-settings` 제외) |
-| `cachy-omarchy-overlay` | 1.0.2-8 | CachyOS 통합 계층 (래퍼 명령, Hyprland 바인딩, 기본값) |
+| `cachy-omarchy-shell` | 4.5.0-2 | 핀된 Omarchy Quattro 셸 런타임 (Quickshell 트리, `omarchy-settings` 제외) |
+| `cachy-omarchy-overlay` | 1.0.2-9 | CachyOS 통합 계층 (래퍼 명령, Hyprland 바인딩, 기본값) |
 
 업스트림 핀은 `upstream.lock`이 관리한다 (현재 `basecamp/omarchy @ v4.5.0`,
 `ac2690c`).
@@ -128,6 +128,23 @@ idle → screensaver → lock → wake 체인이 패키징돼 있다: idle 타�
 스크린세이버만 뜨지 않으며 잠금은 동작한다. 다중 모니터 배치에 쓰는
 `socat`은 이미 패키지 필수 의존성이다. 이 체인이 쓰는 clamshell/toggle seam 은
 `hyprland.lua` 설정에서만 동작한다(`docs/RUNTIME_STARTUP.md` 참고).
+
+### 절전 전 잠금
+
+`omarchy-sleep-lock.service` 가 절전 직전에 세션을 잠근다. 메뉴·뚜껑·`systemctl suspend`
+등 어떻게 절전하든 같다. 기본으로 켜져 있고, 설치나 업그레이드 뒤 다음 로그인부터
+동작한다. 시간 안에(logind 기본값에서 약 4초) 잠그지 못하면 절전은 그대로 진행되고
+잠기지 않았다는 긴급 알림이 남는다. 끄려면
+`systemctl --user mask --now omarchy-sleep-lock.service` 를 실행한다.
+
+**잠금 화면은 하나만 쓴다.** hyprlock 이 이미 잠근 세션은 그대로 둔다. 하지만 hypridle 이
+Omarchy 와 동시에 hyprlock 을 띄우면 Omarchy 셸이 죽었다가 다시 뜬다. hypridle 이 실행
+중이면 `cachy-omarchy-doctor` 가 경고한다.
+
+복귀한 뒤 약 2초가 지나야 다시 잠글 준비가 된다. 그 안에 잠금을 풀고 또 절전하면 잠기지 않는다.
+
+`omarchy-recover-internal-monitor.service` 도 기본으로 켜져 있다. 외부 모니터를 쓰며
+노트북 화면을 꺼 둔 채 외부 모니터 없이 로그인하면 내장 화면을 다시 켠다.
 
 ## 기동 모델
 
