@@ -1,0 +1,34 @@
+diff --git a/bin/omarchy-launch-screensaver b/bin/omarchy-launch-screensaver
+index 3db5acfe9..95ecd9fd6 100755
+--- a/bin/omarchy-launch-screensaver
++++ b/bin/omarchy-launch-screensaver
+@@ -2,6 +2,11 @@
+ 
+ # omarchy:summary=Launch the Omarchy screensaver in the default terminal on the system with the correct font configuration.
+ 
++# Without its renderer the screensaver would only print "command not found" in a loop
++if omarchy-cmd-missing ttfx; then
++  exit 1
++fi
++
+ # Exit early if screensaver is already running
+ pgrep -f '[o]rg.omarchy.screensaver' && exit 0
+ 
+diff --git a/bin/omarchy-screensaver b/bin/omarchy-screensaver
+index 44cbfad2c..fcd10fe55 100755
+--- a/bin/omarchy-screensaver
++++ b/bin/omarchy-screensaver
+@@ -36,8 +36,12 @@ wait_for_terminal_resize() {
+ 
+ wait_for_terminal_resize
+ 
++# The installer that copies the default text into place is not part of this package
++text=~/.config/omarchy/branding/screensaver.txt
++[[ -s $text ]] || text=$OMARCHY_PATH/default/cachy-omarchy/screensaver.txt
++
+ while true; do
+-  ttfx -i ~/.config/omarchy/branding/screensaver.txt \
++  ttfx -i "$text" \
+     --frame-rate 120 --canvas-width 0 --canvas-height 0 --reuse-canvas --anchor-canvas c --anchor-text c\
+     --random-effect --no-eol --no-restore-cursor &
+ 

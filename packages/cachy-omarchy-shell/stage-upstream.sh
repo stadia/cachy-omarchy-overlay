@@ -449,6 +449,9 @@ done
 # (M8 원칙 0: 억제는 실측 충돌이 있을 때만). 그래도 업스트림 파일을 그냥 두지
 # 않고 우리 정본에서 설치한다 — 그래야 리베이스로 기본값이 조용히 바뀌면
 # tests/runtime/test_shell_config.sh 의 핀 커밋 대조가 그것을 잡는다.
+# 스크린세이버 기본 문구(CACHYOS). 우리 파일이라 업스트림 이름과 겹치지 않는 디렉터리에 둔다.
+install -D -m644 "$defaults/screensaver.txt" \
+  "$dest/usr/share/cachy-omarchy/upstream/default/cachy-omarchy/screensaver.txt"
 install -D -m644 "$defaults/shell.json" \
   "$dest/usr/share/cachy-omarchy/upstream/config/omarchy/shell.json"
 install -D -m644 "$src/LICENSE" "$dest/usr/share/licenses/cachy-omarchy-shell/LICENSE"

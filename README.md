@@ -20,7 +20,7 @@ Two Arch packages are produced.
 
 | Package | Version | Role |
 |---|---|---|
-| `cachy-omarchy-shell` | 4.5.0-2 | The pinned Omarchy Quattro shell runtime (Quickshell tree, `omarchy-settings` excluded) |
+| `cachy-omarchy-shell` | 4.5.0-4 | The pinned Omarchy Quattro shell runtime (Quickshell tree, `omarchy-settings` excluded) |
 | `cachy-omarchy-overlay` | 1.0.2-9 | The CachyOS integration layer (wrapper commands, Hyprland bindings, defaults) |
 
 The upstream pin is managed by `upstream.lock` (currently `basecamp/omarchy @ v4.5.0`,
@@ -129,7 +129,9 @@ does not ship.
 
 Optional: the idle screensaver needs `ttfx` (AUR), with Alacritty, Foot, Ghostty
 or Kitty as the default terminal. Without them the
-screensaver does not start; locking still works. `socat`, used for
+screensaver does not start; locking still works. `bin/install-packages` installs
+`ttfx` with `paru` when it is missing. The screensaver draws the text in
+`~/.config/omarchy/branding/screensaver.txt`, or CACHYOS when there is no such file. `socat`, used for
 multi-monitor placement, is already a package dependency. The clamshell/toggle
 seam that this chain uses only runs for `hyprland.lua` configs (see `docs/RUNTIME_STARTUP.md`).
 

@@ -1,7 +1,7 @@
 # Maintainer: Cachy Omarchy Overlay
 pkgname=cachy-omarchy-shell
 pkgver=4.5.0
-pkgrel=2
+pkgrel=4
 pkgdesc='Pinned Omarchy Quattro shell runtime for CachyOS (no omarchy-settings)'
 arch=('any')
 url='https://github.com/basecamp/omarchy'
@@ -84,7 +84,7 @@ optdepends=(
   # ttfx 는 리포 무결과(pacman -Ss ttfx 0건, 2026-08-23 실측) — AUR 전용이라
   # depends 에 둘 수 없다. 부재는 crash 가
   # 아니다: omarchy-launch-screensaver 첫 줄의 omarchy-cmd-missing 가드가
-  # exit 1 로 흡수한다.
+  # exit 1 로 흡수한다. 업스트림이 4.5.0 에서 뺀 가드를 패치 0008 이 되살린다.
   'ttfx: AUR — 스크린세이버 효과 렌더러(omarchy-screensaver 본체). 없으면 스크린세이버만 조용히 뜨지 않는다'
   'discord: Discord 커뮤니티 실행 메뉴 항목'
   'dropbox-cli: AUR — Dropbox 패널 대상 애플리케이션'
@@ -116,6 +116,7 @@ _patches=(
   '0005-convert-saved-layouts-before-default-change.patch'
   '0006-offer-only-generated-locales.patch'
   '0007-leave-foreign-locks-and-retry-lock-warning.patch'
+  '0008-skip-screensaver-without-ttfx-and-draw-default-text.patch'
 )
 
 if [[ -n ${COO_OMARCHY_GIT:-} ]]; then
@@ -131,7 +132,8 @@ sha256sums=('SKIP'
             'ba7b04fdc762fe70c8e8db57b6c1d28d3f9f887435cadeac49281a040810fe9e'
             'ec91f5a4569f787a0591153ce204fac8bf32ae806b0f6b180d0c9dcc05ccbbfa'
             'd92df7471d3d5c4c9428f4707e427382fed1dc364f92121f1ee434d3406db7fd'
-            '4add575bb6b0afc08366037d198db82298831cdd0feb6fc60e0ff7796f27fece')
+            '4add575bb6b0afc08366037d198db82298831cdd0feb6fc60e0ff7796f27fece'
+            'bd5022d26fb7cbef04b4914240d0b6b6d6a95a699c41cf0ea8410ef7327d8653')
 
 prepare() {
   local patch

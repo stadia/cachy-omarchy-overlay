@@ -19,7 +19,7 @@ SUPER + K      →  Omarchy 스타일 키바인딩 뷰어
 
 | 패키지 | 버전 | 역할 |
 |---|---|---|
-| `cachy-omarchy-shell` | 4.5.0-2 | 핀된 Omarchy Quattro 셸 런타임 (Quickshell 트리, `omarchy-settings` 제외) |
+| `cachy-omarchy-shell` | 4.5.0-4 | 핀된 Omarchy Quattro 셸 런타임 (Quickshell 트리, `omarchy-settings` 제외) |
 | `cachy-omarchy-overlay` | 1.0.2-9 | CachyOS 통합 계층 (래퍼 명령, Hyprland 바인딩, 기본값) |
 
 업스트림 핀은 `upstream.lock`이 관리한다 (현재 `basecamp/omarchy @ v4.5.0`,
@@ -125,7 +125,9 @@ idle → screensaver → lock → wake 체인이 패키징돼 있다: idle 타�
 
 선택: idle 스크린세이버에는 `ttfx`(AUR)가 필요하고,
 기본 터미널이 Alacritty·Foot·Ghostty·Kitty 중 하나여야 한다. 없으면
-스크린세이버만 뜨지 않으며 잠금은 동작한다. 다중 모니터 배치에 쓰는
+스크린세이버만 뜨지 않으며 잠금은 동작한다. `ttfx` 가 없으면
+`bin/install-packages` 가 `paru` 로 설치한다. 화면에는
+`~/.config/omarchy/branding/screensaver.txt` 의 글자를 그리고, 이 파일이 없으면 CACHYOS 를 그린다. 다중 모니터 배치에 쓰는
 `socat`은 이미 패키지 필수 의존성이다. 이 체인이 쓰는 clamshell/toggle seam 은
 `hyprland.lua` 설정에서만 동작한다(`docs/RUNTIME_STARTUP.md` 참고).
 

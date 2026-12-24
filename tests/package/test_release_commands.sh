@@ -44,12 +44,20 @@ if [[ ${1:-} == -Q ]]; then
   case ${2:-} in
     cachy-omarchy-shell) [[ -n ${COO_FAKE_Q_SHELL:-} ]] || exit 1; printf '%s %s\n' "$2" "$COO_FAKE_Q_SHELL" ;;
     cachy-omarchy-overlay) [[ -n ${COO_FAKE_Q_OVERLAY:-} ]] || exit 1; printf '%s %s\n' "$2" "$COO_FAKE_Q_OVERLAY" ;;
+    ttfx) [[ -n ${COO_FAKE_Q_TTFX:-} ]] || exit 1; printf '%s %s\n' "$2" "$COO_FAKE_Q_TTFX" ;;
     *) exit 1 ;;
   esac
   exit 0
 fi
 printf '%s\n' "$*" >>"$COO_PACMAN_LOG"
 EOF
+# Exported for the whole file: install-packages must never reach a real paru.
+cat >"$fake/paru" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$COO_PARU_LOG"
+exit "${COO_FAKE_PARU_STATUS:-0}"
+EOF
+export COO_PARU_BIN=$fake/paru COO_PARU_LOG=$COO_TEST_SANDBOX/paru.log
 cat >"$fake/sudo" <<'EOF'
 #!/usr/bin/env bash
 printf 'sudo %s\n' "$*" >>"$COO_SUDO_LOG"
@@ -175,6 +183,16 @@ assert_eq "$(wc -l <"$paclog")" "0" "install missing overlay invokes no pacman"
 reset_logs; code=0; out=$(run_install "$build") || code=$?
 assert_eq "$code" "0" "install succeeds"
 assert_eq "$(cat "$paclog")" "-U $build/$shell_now $build/$overlay_now" "install passes exactly the current pair"
+# ttfx (AUR) is installed with paru when missing; it never fails the install.
+assert_eq "$(cat "$COO_PARU_LOG")" "-S --needed --nocheck --noprovides ttfx" "install gets a missing ttfx with paru"
+: >"$COO_PARU_LOG"; code=0; out=$(COO_FAKE_Q_TTFX=0.5.1-1 run_install "$build") || code=$?
+assert_eq "$code:$(cat "$COO_PARU_LOG")" "0:" "install leaves an installed ttfx alone"
+code=0; out=$(COO_FAKE_PARU_STATUS=1 run_install "$build") || code=$?
+assert_eq "$code" "0" "a failed ttfx install does not fail the packages"
+assert_contains "$out" "could not install ttfx" "a failed ttfx install is reported"
+code=0; out=$(COO_PARU_BIN="$fake/no-paru" run_install "$build") || code=$?
+assert_eq "$code" "0" "install works without paru"
+assert_contains "$out" "paru not found" "a missing paru is reported"
 code=0; out=$(COO_REPO_ROOT="$root" COO_BUILD_DIR="$build" COO_SUDO_LOG="$sudolog" PATH="$fake:$PATH" \
   "$root/bin/install-packages" --install 2>&1) || code=$?
 assert_eq "$code" "0" "install as normal user succeeds"
