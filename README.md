@@ -127,8 +127,8 @@ still shipped and still reachable, just transitively, through the same
 `up`/`down`/`cycle` are upstream media-key (XF86Kbd*) bindings this overlay
 does not ship.
 
-Optional: the idle screensaver needs `ttfx` and `xdg-terminal-exec` (both AUR),
-with Alacritty, Foot, Ghostty or Kitty as the default terminal. Without them the
+Optional: the idle screensaver needs `ttfx` (AUR), with Alacritty, Foot, Ghostty
+or Kitty as the default terminal. Without them the
 screensaver does not start; locking still works. `socat`, used for
 multi-monitor placement, is already a package dependency. The clamshell/toggle
 seam that this chain uses only runs for `hyprland.lua` configs (see `docs/RUNTIME_STARTUP.md`).
@@ -223,7 +223,6 @@ Since 4.5.0 upstream takes screenshots with `omasnap`, which is only in the AUR
 clipboard history, fails; no fallback is shipped. OCR, QR and screen recording do not use it.
 The menu's language switch only offers what the system can already display: generate other
 locales yourself (`/etc/locale.gen`, `locale-gen`), since the helper that does it is not staged.
-`xdg-terminal-exec` stays an AUR-only optdepend — no fallback adapter is shipped.
 Stranded-lock recovery remains disabled: both session-lock helpers are intentionally
 unstaged after the earlier coexistence crash (`docs/RUNTIME_STARTUP.md` §22.4).
 The 4.0.5 guard awaits live validation in [#20](https://github.com/stadia/cachy-omarchy-overlay/issues/20);

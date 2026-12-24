@@ -123,7 +123,7 @@ idle → screensaver → lock → wake 체인이 패키징돼 있다: idle 타�
 `up`/`down`/`cycle`은 이 오버레이가 스테이징하지 않는 업스트림 미디어 키
 (XF86Kbd*) 바인딩 전용이다.
 
-선택: idle 스크린세이버에는 `ttfx`와 `xdg-terminal-exec`(둘 다 AUR)가 필요하고,
+선택: idle 스크린세이버에는 `ttfx`(AUR)가 필요하고,
 기본 터미널이 Alacritty·Foot·Ghostty·Kitty 중 하나여야 한다. 없으면
 스크린세이버만 뜨지 않으며 잠금은 동작한다. 다중 모니터 배치에 쓰는
 `socat`은 이미 패키지 필수 의존성이다. 이 체인이 쓰는 clamshell/toggle seam 은
@@ -225,8 +225,7 @@ rollback 전체가 실패한다. 끝난 뒤에는 `omarchy-restart-shell` 로 �
 fallback 은 제공하지 않는다. OCR·QR·화면 녹화는 이것을 쓰지 않는다.
 메뉴의 언어 전환은 시스템이 이미 표시할 수 있는 언어로만 된다. 로케일을 생성하는 헬퍼는
 스테이징하지 않으므로 다른 로케일은 직접 생성한다(`/etc/locale.gen`, `locale-gen`).
-`xdg-terminal-exec` 는 여전히 AUR 전용 optdepend — fallback 어댑터는 만들지
-않는다. 고아 락 복구는 비활성 상태다. 이전 공존 실험의 크래시 때문에 두
+고아 락 복구는 비활성 상태다. 이전 공존 실험의 크래시 때문에 두
 session-lock 헬퍼를 의도적으로 스테이징하지 않는다(`docs/RUNTIME_STARTUP.md` §22.4).
 4.0.5 가드의 라이브 검증은 [#20](https://github.com/stadia/cachy-omarchy-overlay/issues/20)에서
 진행할 예정이다. 현재 핀은 자동 테스트 근거만 있고 라이브 Wayland 인수 검증은

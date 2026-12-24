@@ -62,6 +62,7 @@ assert_contains "$deps" "pipewire-pulse" "depends pipewire-pulse (M10 pactl volu
 # 기본 활성 keyboard-layout 위젯의 indicator.py 가 gi 를 import 한다. 스캐너는
 # import 를 못 보므로 여기서 고정한다 — 없으면 5초마다 실패하며 재시작한다.
 assert_contains "$deps" "'python-gobject'" "depends python-gobject (4.5.0 indicator.py)"
+assert_contains "$deps" "'xdg-terminal-exec'" "depends xdg-terminal-exec (터미널 실행의 구동 기계, extra)"
 assert_contains "$deps" "xdg-utils" "depends xdg-utils (M10 clipboard-open launch closure)"
 
 # M10: jq 는 hard depends 로 승격됐으므로 optdepends 에 남아 있으면 안 된다.
@@ -72,7 +73,7 @@ if [[ $optdeps == *"'jq:"* ]]; then
 fi
 # AUR class 는 depends 에 들어가면 안 된다 — pacman -U 는 리포/설치된 패키지로만
 # 의존을 해결하므로(bin/install-packages) 우리 패키지 자체가 설치 불가해진다.
-for bad in omasnap owe ttfx xdg-terminal-exec dropbox-cli; do
+for bad in omasnap omasnap-bin owe ttfx dropbox-cli; do
   if [[ $deps == *"'$bad'"* ]]; then
     printf 'FAIL: AUR-only dependency %s in depends\n' "$bad"
     ASSERT_FAILURES=$((ASSERT_FAILURES + 1))

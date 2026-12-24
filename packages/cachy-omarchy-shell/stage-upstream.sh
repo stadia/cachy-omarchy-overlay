@@ -378,7 +378,7 @@ helpers=(
   # setup.network.dns.custom(omarchy-dns) 행이 이 런처를 거친다.
   # restart-gum 은 source 되고, show-logo/show-done 은 터미널 안에서 실행되므로
   # 네 헬퍼와 위의 logo.txt 를 기능 단위로 verbatim 스테이징한다.
-  # gum 은 이미 depends, xdg-terminal-exec 은 이미 AUR optdepend,
+  # gum 과 xdg-terminal-exec 은 이미 depends,
   # uwsm-app 은 uwsm 패키지 소유라 새 의존 선언은 없다.
   omarchy-restart-gum
   omarchy-show-logo

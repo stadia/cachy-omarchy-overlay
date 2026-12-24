@@ -179,9 +179,8 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 3. `omarchy-settings`가 제공하는 `omarchy-debug*`는 패키징하지 않는다.
 4. 공식 `bin/` 전체를 `/usr/bin`에 설치하지 않는다.
 5. `omarchy-launch-tui`/`omarchy-default-terminal`/`omarchy-launch-floating-terminal-with-presentation`
-   는 스테이징돼 배포되지만 `xdg-terminal-exec` 없이는 전부 실패한다 — 그 패키지는
-   AUR 전용이라 `depends` 에 못 두고 `optdepends` 로만 선언돼 있다(v0.9 클로저 스캐너,
-   fix round 1). 이 실행 환경은 실측 시점에 `xdg-terminal-exec` 미설치였고 세 헬퍼
+   는 스테이징돼 배포되지만 `xdg-terminal-exec` 없이는 전부 실패한다 — v0.9 에서는
+   AUR 전용이라 `optdepends` 였고, 공식 저장소(extra)로 옮겨진 뒤 4.5.0-1 부터 `depends` 다. v0.9 실행 환경은 실측 시점에 `xdg-terminal-exec` 미설치였고 세 헬퍼
    모두 실제로 깨져 있었다 — 스캐너가 없었으면 안 드러났을 라이브 간극.
 
 ---
