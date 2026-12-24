@@ -112,6 +112,9 @@ _patches=(
   '0001-stop-plugin-watcher-on-shell-exit.patch'
   '0002-cancel-polkit-flow-before-session-lock.patch'
   '0003-adapt-menu-keybindings-to-cachy-hyprland.patch'
+  '0004-load-helpers-before-toggles.patch'
+  '0005-convert-saved-layouts-before-default-change.patch'
+  '0006-offer-only-generated-locales.patch'
 )
 
 if [[ -n ${COO_OMARCHY_GIT:-} ]]; then
@@ -123,7 +126,10 @@ source=("$_omarchy_src" "${_patches[@]}")
 sha256sums=('SKIP'
             '173f0fe9ed2cef8edd4522ccc83e2e796f37376d726b03fcf283658ddaf2bae3'
             'a76d0ad12562b9616cd319f9c4cf54774c0feaba0c3925c35cb9f8b7cc3b93e5'
-            '66ed870b47103b8e680c40528ff0fe888c9eca7f3c3d9f49af068a64e3fe7e55')
+            '66ed870b47103b8e680c40528ff0fe888c9eca7f3c3d9f49af068a64e3fe7e55'
+            'ba7b04fdc762fe70c8e8db57b6c1d28d3f9f887435cadeac49281a040810fe9e'
+            'ec91f5a4569f787a0591153ce204fac8bf32ae806b0f6b180d0c9dcc05ccbbfa'
+            'd92df7471d3d5c4c9428f4707e427382fed1dc364f92121f1ee434d3406db7fd')
 
 prepare() {
   local patch

@@ -162,6 +162,25 @@ refuses while the session is locked.
 without `--force`. If `cachy-omarchy-doctor` reports that SUPER+K still runs the removed
 `cachy-omarchy-keybindings`, run `cachy-omarchy-bindings --force`.
 
+**Upgrading a customized bar from 4.0.5 or older:** 4.5.0 ignores `bar.centerAnchor` in
+`~/.config/omarchy/shell.json` and centers the whole middle group instead, so the clock may
+move off center. The package does not edit your file. To keep the old look, split the group
+once (this keeps a backup in `shell.json.bak`):
+
+```bash
+f=~/.config/omarchy/shell.json
+cp "$f" "$f.bak" && jq '
+  .bar.centerAnchor as $a
+  | (.bar.layout.center // []) as $c
+  | ($c | map(if type == "object" then .id else . end) | index($a)) as $i
+  | if $a != null and $i != null then
+      .bar.layout.centerBegin = (.bar.layout.centerBegin // []) + $c[:$i]
+      | .bar.layout.center = [$c[$i]]
+      | .bar.layout.centerEnd = $c[$i+1:] + (.bar.layout.centerEnd // [])
+    else . end
+  | del(.bar.centerAnchor)' "$f.bak" >"$f"
+```
+
 ## Build and install
 
 The build reads the pinned upstream source from `build/omarchy`. Prepare it once
@@ -239,7 +258,7 @@ Since 4.5.0 upstream takes screenshots with `omasnap`, which is only in the AUR
 (`omasnap-bin`). Without it every screenshot action, and opening an image from the
 clipboard history, fails; no fallback is shipped.
 `cachy-omarchy-doctor` warns when it is missing. OCR, QR and screen recording do not use it.
-The menu's language switch only offers what the system can already display: generate other
+The menu lists only languages whose locale is already generated: generate other
 locales yourself (`/etc/locale.gen`, `locale-gen`), since the helper that does it is not staged.
 Stranded-lock recovery remains disabled: both session-lock helpers are intentionally
 unstaged after the earlier coexistence crash (`docs/RUNTIME_STARTUP.md` §22.4).
