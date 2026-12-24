@@ -104,8 +104,8 @@ Task 5 라이브 기동에서 **실제로 필요했던** `omarchy-*` compat shim
 M3 당시에는 이 호스트에 `uwsm-app` 이 없어 `overlay/compat/bin/uwsm-app` WRAPPER 를
 추가했었으나(`exec "$@"` 만, gtk-launch 재구현 아님), **그 shim 은 삭제됐다.**
 현재 계약: uwsm-app 은 uwsm 패키지가 소유하는 실제 바이너리이고,
-`cachy-omarchy-shell` 이 `uwsm` 을 hard depends 로 끌어온다 — 우리 두 패키지
-어느 쪽도 `uwsm-app` 을 소유하지 않는다. shim 을 뺀 이유는, uwsm 이 필수 의존이
+`cachy-omarchy-shell` 이 `uwsm` 을 hard depends 로 끌어온다 — 우리 패키지는
+어느 것도 `uwsm-app` 을 소유하지 않는다. shim 을 뺀 이유는, uwsm 이 필수 의존이
 된 이상 shim 은 실제 바이너리를 가리기만 하기 때문이다(§15.2 에서 실측된 결함).
 어느 레이어도 PATH 를 조작하지 않는다(§45 개정). 기동 자체는 `uwsm-app` 없이 통과한다.
 

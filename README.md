@@ -20,9 +20,9 @@ Three Arch packages are produced.
 
 | Package | Version | Role |
 |---|---|---|
-| `cachy-omarchy-shell` | 4.6.2-1 | The pinned Omarchy Quattro shell runtime (Quickshell tree, `omarchy-settings` excluded) |
+| `cachy-omarchy-shell` | 4.6.2-2 | The pinned Omarchy Quattro shell runtime (Quickshell tree, `omarchy-settings` excluded) |
 | `cachy-omarchy-overlay` | 1.0.2-11 | The CachyOS integration layer (wrapper commands, Hyprland bindings, defaults) |
-| `cachy-omarchy-screensaver` | 1.3.1-1 | Upstream's native `omarchy-screensaver`, built from source with the CACHYOS text |
+| `cachy-omarchy-screensaver` | 1.3.1-2 | Upstream's native `omarchy-screensaver`, built from source with the CACHYOS text |
 
 The upstream pin is managed by `upstream.lock` (currently `basecamp/omarchy @ v4.6.2`,
 `ce72105`).

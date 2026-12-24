@@ -72,11 +72,20 @@ assert_eq "$(before "$(block "$service" 'function beginLock()')" \
   'lockRequested = true' 'cancelPolkitForSessionLock()')" "yes" "the lock is requested before the cancellation"
 assert_eq "$(before "$(block "$service" 'onSecureStateChanged:')" \
   'if (secure) {' 'root.cancelPolkitForSessionLock()')" "yes" "a flow started meanwhile is cancelled once secure"
-assert_contains "$(block "$service" 'function cancelPolkitForSessionLock()')" \
-  'polkit.cancelForSessionLock()' "the lock service calls the agent"
-cancel=$(block "$agent" 'function cancelForSessionLock()')
-assert_eq "$(before "$cancel" 'dismissed = true' 'flow.cancelAuthenticationRequest()')" "yes" \
-  "the agent marks the dialog dismissed, then cancels the flow"
+# 두 함수는 우리 패치가 통째로 쓴 것이라 본문 전체를 비교한다 — 조건을 뒤집거나
+# 조기 return 을 넣어도 드러난다.
+assert_eq "$(block "$service" 'function cancelPolkitForSessionLock()')" \
+'if (!shell || typeof shell.firstPartyServiceFor !== "function") return
+var polkit = shell.firstPartyServiceFor("omarchy.polkit")
+if (polkit && typeof polkit.cancelForSessionLock === "function") {
+polkit.cancelForSessionLock()
+}' "the lock service hands the cancellation to the first-party agent"
+assert_eq "$(block "$agent" 'function cancelForSessionLock()')" \
+'var flow = polkitAgent.flow
+if (!polkitAgent.isActive || !flow || flow.isCompleted || flow.isCancelled) return
+dismissed = true
+if (driveDevice === "") resetSnapshot()
+flow.cancelAuthenticationRequest()' "the agent dismisses the dialog, then cancels an active flow only"
 
 # 외부 IPC target 으로 polkit 취소를 위임하지 않는다 — in-process 서비스 호출만 허용.
 assert_eq "$(grep -c 'target: "polkit' "$patched_src/shell/plugins/polkit/PolkitAgent.qml")" "0" \

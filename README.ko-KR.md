@@ -19,9 +19,9 @@ SUPER + K      →  Omarchy 스타일 키바인딩 뷰어
 
 | 패키지 | 버전 | 역할 |
 |---|---|---|
-| `cachy-omarchy-shell` | 4.6.2-1 | 핀된 Omarchy Quattro 셸 런타임 (Quickshell 트리, `omarchy-settings` 제외) |
+| `cachy-omarchy-shell` | 4.6.2-2 | 핀된 Omarchy Quattro 셸 런타임 (Quickshell 트리, `omarchy-settings` 제외) |
 | `cachy-omarchy-overlay` | 1.0.2-11 | CachyOS 통합 계층 (래퍼 명령, Hyprland 바인딩, 기본값) |
-| `cachy-omarchy-screensaver` | 1.3.1-1 | 업스트림의 네이티브 `omarchy-screensaver`. CACHYOS 문구를 넣어 소스에서 빌드한다 |
+| `cachy-omarchy-screensaver` | 1.3.1-2 | 업스트림의 네이티브 `omarchy-screensaver`. CACHYOS 문구를 넣어 소스에서 빌드한다 |
 
 업스트림 핀은 `upstream.lock`이 관리한다 (현재 `basecamp/omarchy @ v4.6.2`,
 `ce72105`).

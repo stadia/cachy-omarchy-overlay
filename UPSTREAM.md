@@ -13,7 +13,7 @@
 | Channel | stable |
 | Source license | MIT (Copyright David Heinemeier Hansson) |
 | Known compatibility patches | `0001-stop-plugin-watcher-on-shell-exit.patch` (Quickshell `Io.Process` orphan cleanup, `docs/RUNTIME_STARTUP.md` §"역사 기록"), `0002-cancel-polkit-flow-before-session-lock.patch` (Polkit 인증 흐름을 세션 잠금 전에 취소), `0003-adapt-menu-keybindings-to-cachy-hyprland.patch` (`omarchy-menu-keybindings` 를 CachyOS Hyprland 설정에 맞춤), `0004-load-helpers-before-toggles.patch` (창 효과 토글이 쓰는 helpers 를 `toggles.lua` 가 직접 로드), `0005-convert-saved-layouts-before-default-change.patch` (4.0.5 레이아웃 파일을 기본값 변경 전에 변환), `0006-offer-only-generated-locales.patch` (생성된 로케일의 언어만 표시), `0007-leave-foreign-locks-and-retry-lock-warning.patch` (다른 프로그램이 이미 잠근 세션에는 셸 잠금을 요청하지 않고, 잠금 실패 알림을 다시 시도), `0009-recover-stranded-lock-without-open-takeover.patch` (잠근 채 죽은 셸의 잠금을 새 셸이 이어받는 동안만 Hyprland 의 잠금 넘겨받기를 허용), `0010-set-browser-without-bundled-extensions.patch` (번들 확장 설치 헬퍼 없이도 설치된 Chromium 계열을 기본 브라우저로 설정). 스크린세이버 패키지에는 `0001-draw-bundled-text-for-blank-branding.patch` (공백뿐인 문구 파일이면 기본 문구를 그림) |
-| Last tested CachyOS environment | CachyOS, kernel 7.4.0-3-cachyos, Hyprland 0.57.2, Quickshell 0.3.2, Qt 6.12.1. 2026-12-24 핀을 v4.6.2 로 옮기고 재빌드 후 테스트 61개 중 55개 통과·6개 skip(라이브 Wayland)·0개 실패. 헤드리스 sway 에서 셸 기동, 메뉴, 모니터 패널, 스크린세이버를 확인했다. 실제 Hyprland 세션 설치·실측은 아직 하지 않았다. |
+| Last tested CachyOS environment | CachyOS, kernel 7.4.0-3-cachyos, Hyprland 0.57.2, Quickshell 0.3.2, Qt 6.12.1. 2026-12-24 핀을 v4.6.2 로 옮기고 재빌드 후 테스트 62개 중 58개 통과·4개 skip(라이브 키 주입)·0개 실패. 헤드리스 sway 에서 셸 기동, 메뉴, 모니터 패널, 스크린세이버를 확인했다. 실제 Hyprland 세션 설치·실측은 아직 하지 않았다. |
 
 이전 핀(`v4.0.5`, `94a8fbc2d`)에 대한 실측 기록은 위 표를 이 핀으로 갱신하기
 전 git 히스토리에 남아 있다.

@@ -1619,7 +1619,7 @@ keybinding invocation
 It should also report installed package versions:
 
 ```text
-Upstream Omarchy runtime: 4.6.2-1
+Upstream Omarchy runtime: 4.6.2-2
 Overlay integration:      1.0.2-11
 ```
 

@@ -67,6 +67,7 @@ list.sh	cachy-omarchy-shell	BASE	image-picker 플러그인이 함께 배포하�
 killall	psmisc	OPT	터미널/에디터 리로드 시그널 테마 훅 — omarchy-restart-terminal, omarchy-restart-opencode 가 killall -SIGUSR1/2 를 쓴다. 이미 depends(psmisc)
 socat	socat	OPT	omarchy-shell 이 셸 소켓에 IPC 를 보내는 빠른 길(연결하지 못하면 qs ipc 로 넘어간다)과, omarchy-cmd-browser-handoff 가 실행 중인 브라우저에 URL 을 넘기는 길(실패하면 새로 띄운다). 이미 depends
 cmp	diffutils	HARD	base 폐포 밖(base-devel 에만 있다) — 사용자 시스템에 있다는 보장이 없어 depends 로 선언한다
+diff	diffutils	HARD	omarchy-refresh-config 가 바뀐 설정을 보여 준다. 이미 depends(cmp 행 참고)
 lua	lua	HARD	omarchy-menu-keybindings 가 hyprland.lua 의 bind 를 읽는 데 쓴다. Lua 설정에서는 모든 bind 가 __lua 로만 보고되므로 lua 가 없으면 시트가 비어 패치된 헬퍼가 오류로 끝난다 — depends 로 선언
 notify-send	libnotify	OPT	omarchy-menu-keybindings 패치(0003)의 문제 보고 알림 — command -v 가드가 있고 stderr 보고는 항상 나간다. 부재는 알림만 생략된다
 dconf	dconf	HARD	omarchy-theme-set-gnome 이 4.6 부터 현재 값을 dconf dump 로 읽는다 — 테마 적용 경로

@@ -571,13 +571,18 @@ def scan_commands(text, extra_defined=frozenset()):
 
 
 PROCESS_CALLS = {"subprocess.run", "subprocess.Popen", "subprocess.check_output",
-                 "subprocess.check_call", "subprocess.call", "run_cmd"}
+                 "subprocess.check_call", "subprocess.call"}
 
 
 # Process calls whose program is only known at run time, read by a person:
 # (helper, argv expression) -> what it runs. A new one fails the audit as
 # UNRESOLVED_ARGV; one that is gone fails as STALE_ARGV_REVIEW.
 PYTHON_ARGV_REVIEWED = {
+    ("omarchy-agent-usage-codex",
+     "[codex, '-s', 'read-only', '-a', 'on-request', 'app-server']"):
+        "the user's codex CLI; without it the collector reports nothing",
+    ("omarchy-agent-usage-codex", "[mise, 'which', 'codex']"):
+        "mise, if installed, to find that codex",
     ("omarchy-bluetooth", "[power_bin(), 'on']"):
         "omarchy-bluetooth-power, staged",
     ("omarchy-bluetooth", "[power_bin(), target]"):
@@ -585,14 +590,14 @@ PYTHON_ARGV_REVIEWED = {
 }
 
 
-def _argv_heads(node, lists, params):
-    """argv[0] literals of one process call, or None when it cannot be read.
+def _argv_heads(node, names):
+    """What argv[0] of one process call can be, or None when unreadable.
 
-    `params`: names that are parameters of the enclosing function. A call such
-    as `subprocess.run(args)` inside `def run_cmd(args)` is the wrapper itself;
-    its callers are the ones that name a command.
+    Literals come back as command names. A `(function, index, is_vararg)`
+    tuple means argv is that parameter: the function is a wrapper, and its
+    callers are the ones that name a command.
     """
-    if isinstance(node, ast.List) and node.elts:
+    if isinstance(node, (ast.List, ast.Tuple)) and node.elts:
         head = node.elts[0]
         if isinstance(head, ast.Constant) and isinstance(head.value, str):
             return {head.value.split("/")[-1]}
@@ -603,14 +608,49 @@ def _argv_heads(node, lists, params):
             return set()
         return None
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
-        return _argv_heads(node.left, lists, params)
-    if isinstance(node, ast.Name):
-        if node.id in params:
-            return set()
-        if node.id in lists:
-            heads = [_argv_heads(v, {}, params) for v in lists[node.id]]
-            return None if None in heads else set().union(*heads)
+        return _argv_heads(node.left, names)
+    if isinstance(node, ast.Name) and node.id in names:
+        out = set()
+        for value in names[node.id]:
+            # An assigned variable is not followed further, which also ends
+            # `args = args + [...]`.
+            heads = ({value} if isinstance(value, tuple)
+                     else None if value is None else _argv_heads(value, {}))
+            if heads is None:
+                return None
+            out |= heads
+        return out
     return None
+
+
+FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+
+
+def _assigned(scope):
+    """name -> values bound to it in this scope, nested functions excluded.
+
+    A binding that is no plain assignment (loop, `with`, unpacking) is None.
+    """
+    out, plain, stack = {}, set(), list(ast.iter_child_nodes(scope))
+    while stack:
+        n = stack.pop()
+        if isinstance(n, FUNCTIONS + (ast.ClassDef,)):
+            continue
+        targets = []
+        if isinstance(n, ast.Assign):
+            targets = n.targets
+        elif isinstance(n, (ast.AnnAssign, ast.NamedExpr)) and n.value is not None:
+            targets = [n.target]
+        elif isinstance(n, ast.AugAssign):  # `cmd += [...]` keeps argv[0]
+            plain.add(id(n.target))
+        for t in targets:
+            if isinstance(t, ast.Name):
+                plain.add(id(t))
+                out.setdefault(t.id, []).append(n.value)
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store) and id(n) not in plain:
+            out.setdefault(n.id, []).append(None)
+        stack.extend(ast.iter_child_nodes(n))
+    return out
 
 
 def python_scan(source):
@@ -620,44 +660,69 @@ def python_scan(source):
     error is raised, not swallowed: an unread helper is an unaudited one. For
     the same reason an argv[0] that is not a literal is returned as
     unreadable instead of being skipped.
+
+    A function that passes one of its parameters on as argv is a wrapper, and
+    its calls are read as process calls too, matched by bare name.
     """
     tree = ast.parse(source)
-    found, unresolved = set(), set()
+    wrappers = {}  # function name -> {(parameter name, index, is vararg)}
 
-    def visit(node, lists, params):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
-            a = node.args
-            params = params | {x.arg for x in a.posonlyargs + a.args + a.kwonlyargs}
-            params |= {x.arg for x in (a.vararg, a.kwarg) if x}
-            lists = {**lists, **_assigned(node)}
-        if isinstance(node, ast.Call) and ast.unparse(node.func) in PROCESS_CALLS:
-            argv = node.args[0] if node.args else next(
-                (k.value for k in node.keywords if k.arg == "args"), None)
-            heads = None if argv is None else _argv_heads(argv, lists, params)
-            if heads is None:
-                unresolved.add(ast.unparse(argv if argv is not None else node))
-            else:
-                found.update(heads)
-        for child in ast.iter_child_nodes(node):
-            visit(child, lists, params)
+    def scan():
+        found, unresolved = set(), set()
 
-    visit(tree, _assigned(tree), set())
-    return found, unresolved
+        def read(argv, names):
+            heads = None if argv is None else _argv_heads(argv, names)
+            for h in heads or ():
+                if isinstance(h, tuple):
+                    owner, *param = h
+                    if owner is None:  # a lambda has no name to look up
+                        heads = None
+                    else:
+                        wrappers.setdefault(owner, set()).add(tuple(param))
+                else:
+                    found.add(h)
+            return heads is not None
 
+        def visit(node, names, in_class):
+            if isinstance(node, FUNCTIONS):
+                a, owner = node.args, getattr(node, "name", None)
+                static = any(ast.unparse(d) == "staticmethod"
+                             for d in getattr(node, "decorator_list", ()))
+                pos = a.posonlyargs + a.args
+                skip = 1 if in_class and pos and not static else 0
+                params = {x.arg: [(owner, x.arg, k - skip, False)] for k, x in enumerate(pos)}
+                params |= {x.arg: [(owner, x.arg, None, False)] for x in a.kwonlyargs}
+                if a.vararg:
+                    params[a.vararg.arg] = [(owner, a.vararg.arg, len(pos) - skip, True)]
+                if a.kwarg:
+                    params[a.kwarg.arg] = [None]
+                local = _assigned(node)
+                names = {**names, **params, **{
+                    n: params.get(n, []) + v for n, v in local.items()}}
+            if isinstance(node, ast.Call):
+                func = ast.unparse(node.func)
+                calls = {("args", 0, False)} if func in PROCESS_CALLS else wrappers.get(
+                    func.rsplit(".", 1)[-1], ())
+                for name, index, vararg in sorted(calls, key=str):
+                    argv = next((k.value for k in node.keywords if k.arg == name), None)
+                    if argv is None and index is not None and len(node.args) > index:
+                        argv = node.args[index]
+                        if vararg:
+                            star = isinstance(argv, ast.Starred)
+                            argv = argv.value if star else ast.List([argv], ast.Load())
+                    if not read(argv, names):
+                        unresolved.add(ast.unparse(node if argv is None else argv))
+            for child in ast.iter_child_nodes(node):
+                visit(child, names, isinstance(node, ast.ClassDef))
 
-def _assigned(scope):
-    """name -> values assigned to it in this scope, nested functions excluded."""
-    out, stack = {}, list(ast.iter_child_nodes(scope))
-    while stack:
-        n = stack.pop()
-        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
-            continue
-        if isinstance(n, ast.Assign):
-            for t in n.targets:
-                if isinstance(t, ast.Name):
-                    out.setdefault(t.id, []).append(n.value)
-        stack.extend(ast.iter_child_nodes(n))
-    return out
+        visit(tree, _assigned(tree), False)
+        return found, unresolved
+
+    while True:  # until no pass finds a new wrapper
+        before = {k: set(v) for k, v in wrappers.items()}
+        result = scan()
+        if wrappers == before:
+            return result
 
 
 def bash_commands(text):
@@ -1125,7 +1190,9 @@ def main():
 
     # --- BFS over staged helpers ----------------------------------------
     sourced_funcs_cache = {}
-    seen, queue, unstaged = set(), sorted(roots), set()
+    # Every staged helper is a start too, not only what the roots reach: some are
+    # run through a glob (omarchy-agent-usage-*), a systemd unit or by the user.
+    seen, queue, unstaged = set(), sorted(roots | staged.keys()), set()
     not_upstream_helpers = set()
     # omarchy-* names from qml_commands() are folded into `roots` above
     # (`roots |= qml_seed`) and belong in the BFS so their staged/unstaged

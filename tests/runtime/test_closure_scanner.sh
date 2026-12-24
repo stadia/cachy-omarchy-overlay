@@ -30,11 +30,40 @@ def main(mode, args):
     tool = find(mode)
     run_cmd([tool, "x"])
     run_cmd(build(mode))
+
+
+def rebound(args):
+    args = ["rebound-tool"]
+    subprocess.run(args)
+
+
+def outer(args):
+    def inner():
+        args = other()
+        subprocess.run(args)
+
+
+class Runner:
+    def spawn(self, label, *argv):
+        subprocess.run(argv)
+
+    def go(self):
+        self.spawn("x", "vararg-tool", "y")
+
+
+def passes_on(label, argv, **kw):
+    return run_cmd(argv, **kw)
+
+
+passes_on("x", ["two-deep-tool"])
+passes_on("x", argv=["keyword-tool"])
+for each in LISTS:
+    passes_on("x", each)
 PY
 out=$(python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import closure_check as c
 found, unresolved = c.python_scan(open(sys.argv[2]).read())
 print(" ".join(sorted(found)), "|", "; ".join(sorted(unresolved)))' "$REPO_ROOT/tests/runtime" "$fixture" 2>&1)
-assert_eq "$out" "bluetoothctl iw nmcli rfkill | [tool, 'x']; build(mode)" \
+assert_eq "$out" "bluetoothctl iw keyword-tool nmcli rebound-tool rfkill two-deep-tool vararg-tool | [tool, 'x']; args; build(mode); each" \
   "commands of process calls are collected, unreadable ones reported"
 
 # The whole scanner on a one-helper tree: what python_scan finds must reach the
@@ -49,7 +78,8 @@ subprocess.run([tool, "x"])
 subprocess.run([omarchy_bin("omarchy-fixture-missing")])
 PY
 echo '{}' >"$repo/overlay/defaults/shell.json"
-echo 'exec("omarchy-fixture")' >"$repo/overlay/hypr/bindings.lua"
+# No root names the helper: a staged one is scanned all the same.
+: >"$repo/overlay/hypr/bindings.lua"
 : >"$repo/docs/COMMAND_AUDIT.md"
 printf 'pkgname=cachy-omarchy-shell\ndepends=()\noptdepends=()\n' >"$repo/packages/cachy-omarchy-shell/PKGBUILD"
 : >"$COO_TEST_SANDBOX/empty.tsv"
