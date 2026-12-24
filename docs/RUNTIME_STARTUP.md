@@ -381,13 +381,7 @@ mako 때와 같은 구조 — 밀어내기가 아니라 **순서**다(§17.4). �
 
 ### 22.4 결정적 발견 — 거부당했을 때 quickshell 은 죽는다
 
-이 절의 크래시는 4.0.5 가드 도입 전 실측이다. 현재 핀의
-`strandedLockCheckProc`는 `omarchy-hyprland-session-lock-stranded <own-pid>`를
-부르고, 그 래퍼가 `omarchy-hyprland-session-locked`로 잠금을 확인한 뒤 다른
-quickshell/qs/hyprlock 프로세스가 살아 있으면 exit 2(미정)로 회수를 보류한다.
-이 가드가 아래 충돌을 막는지는 아직 실측하지 않았다.
-[#20](https://github.com/stadia/cachy-omarchy-overlay/issues/20)에서 hyprlock 보유 중과
-셸 단독 잠금 후 크래시·재기동을 각각 검증할 때까지 두 헬퍼의 미스테이징을 유지한다.
+이 절의 크래시는 4.0.5 가드 도입 전 실측이다. 4.5.0-6 부터 두 헬퍼를 싣는다 — 결과는 §26.
 
 아래 호출 경로와 크래시 로그는 4.0.5 이전 기록이다.
 
@@ -413,31 +407,19 @@ WARN: The Wayland connection experienced a fatal error
 `onLockFinished` 로 우아하게 처리하고 생존, quickshell 은 프로토콜 오류로
 연결이 끊겨 죽는다.
 
-**현재 출고본은 이 경로에 진입하지 않는다** — 두 헬퍼 모두 미스테이징이며,
-4.0.5에서는 호출 대상 `omarchy-hyprland-session-lock-stranded`가 없어
-`bash -c`가 127로 끝나고, `onExited(127)`는
-`strandedLockResolved = true` + `strandedLock = false` 로 조용히 비활성화된다
-(exit 2 만 "미정"으로 재시도). 헬퍼 부재가 우연히 fail-safe 로 작동하고 있다.
-
-| 상태 | hyprlock 잠금 중 셸 재시작 |
-| --- | --- |
-| 현재(헬퍼 미스테이징) | 셸 정상 기동, 개입 없음, hyprlock 유지 — **실측** |
-| 헬퍼 스테이징 시(4.0.5 이전 경로) | 셸이 잠금 탈취 시도 → 거부 → **매번 사망** — **실측** |
-
-`tests/package/test_staged_helpers.sh` 가 이 미스테이징을 의도로
-고정한다(사유는 `staged-helpers.tsv` 행의 note). 헬퍼 폐쇄(P08)를 이유로 나중에 올리려면 크래시를 먼저
-막아야 한다.
+4.5.0-5 까지는 두 헬퍼를 싣지 않아 이 경로에 들어가지 않았다(`bash -c` 가 127 로 끝나
+복구가 조용히 꺼졌다). 그때 hyprlock 잠금 중 셸을 재시작하면 셸은 정상 기동하고 hyprlock 도 유지됐다.
 
 ### 22.5 lock 경로의 헬퍼 폐쇄 상태
 
 | 헬퍼 | 호출 지점 | 현재 상태 |
 | --- | --- | --- |
-| `omarchy-hyprland-session-lock-stranded` → `omarchy-hyprland-session-locked` | `strandedLockCheckProc` | 미스테이징, 127 → stranded 복구 비활성 (**의도적 유지**, §22.4) |
+| `omarchy-hyprland-session-lock-stranded` → `omarchy-hyprland-session-locked` | `strandedLockCheckProc` | 4.5.0-6부터 스테이징(패치 0009), §26 |
 | `omarchy-system-wake` | `runWake()` — 잠금/오타 입력마다 | v0.11.0부터 스테이징, 화면·키보드 백라이트 복원 체인 포함 |
 | `omarchy-brightness-keyboard` | `runBlank()` | v0.11.0부터 스테이징, `off`/`restore` 경로 연결 |
 
 이전 실측 당시 뒤의 두 헬퍼도 없었으나 v0.11.0에서 기능 손실을 해소했다.
-현재 남은 의도적 미스테이징은 고아 락 복구뿐이다. `Process` stderr가 저널에
+`Process` stderr가 저널에
 나오지 않아 헬퍼 부재가 `command not found`로 보이지 않을 수 있다는 당시 관측은
 그대로 남긴다.
 
@@ -598,25 +580,16 @@ PR #18에서 `cachy-omarchy-shell` 실행 명령을 지우고 이곳으로 통�
 옛 인스턴스가 사라지길 기다렸다가 `hyprctl dispatch` 로 `omarchy-launch-shell` 을
 띄운다. TERM 으로 죽이면 업스트림 감독자가 되살려 이중 기동하므로 쓰지 않는다. (v0.12.0 에는 사이에 `cachy-omarchy-reload`
 별칭이 있었으나 `--restart` 와 같은 일이라 지웠다.) 업스트림 `omarchy-restart-shell` 을
-verbatim 으로 올리지 않은 이유: 원본은 의도적으로 미스테이징한
-`omarchy-hyprland-session-locked`로 잠금을 판별한다. 그대로 올리면 헬퍼 부재(127)가
-"잠기지 않음"으로 읽혀 잠금 거부가 빠진다. 고아 락이면 재시작 뒤 재잠금까지 시도하는
-경로도 #20 검증 전이라 쓰지 않는다. kill 직후에는 죽어가는 인스턴스가 남을 수 있어
+verbatim 으로 올리지 않은 이유: 원본은 잠긴 세션에서도 재시작한 뒤 다시 잠그지만, 우리는
+잠긴 동안 재시작을 거부한다. kill 직후에는 죽어가는 인스턴스가 남을 수 있어
 (새로 띄우면 `already running` 으로 exit 0 → 감독자가 의도된 정지로 읽는다), 4.0.5
 원본과 마찬가지로 사라질 때까지 기다린다. 4.5.0 원본은 재시작 뒤 알림 서비스가 버스 이름을 되찾는 것까지
 기다리고 `omarchy-*-invitation.service` 를 다시 띄우지만, 그것은 업데이트 훅과 초대 알림을
 위한 것이고 우리는 둘 다 배포하지 않으므로 옮기지 않았다. (`omarchy-launch-shell`
 은 #11 에서 verbatim 스테이징됐다.)
 
-**stranded-lock recovery 를 이 체인에 넣지 않은 이유.**
-`omarchy-hyprland-session-locked`와 4.0.5 래퍼
-`omarchy-hyprland-session-lock-stranded`는 여전히 스테이징하지 않는다 —
-`milestone=blocked`. 4.0.5 가드의 재평가는 #20에서 진행하며 아직 검증 전이다. §22.4 의
-실측이 근거다: hyprlock 이 세션을 쥔 상태에서 quickshell 이 ext-session-lock
-을 요청하면 hyprlock 은 `onLockFinished` 로 우아하게 처리해 생존하지만,
-quickshell 은 Wayland 프로토콜 오류로 연결이 끊겨 죽는다. 이 마일스톤은 그
-비대칭을 다시 측정하거나 뒤집지 않았다 — 그래서 우리 재시작 계약은 "거부"
-까지만 하고, 락을 강제로 회수하려는 시도는 하지 않는다.
+**잠금 이어받기와의 관계.** 셸이 잠근 채 죽었을 때의 복구(§26)는 새 셸이 뜨면서 스스로 한다.
+이 재시작 명령은 잠긴 동안 거부하기만 하고, 잠금을 회수하려 하지 않는다.
 
 ---
 
@@ -638,8 +611,8 @@ quickshell 은 Wayland 프로토콜 오류로 연결이 끊겨 죽는다. 이 �
 
 헤드리스 sway 에서는 거부된 셸이 죽지 않고 `requested=true` 로 남아 다음 절전에도 잠그지
 않았다. Hyprland 에서는 셸이 죽으므로 이 상태가 남지 않는다. 남은 동시 잠금 경합 때문에
-doctor 는 hypridle 실행을 계속 WARN 한다. 고아 락 복구는 별개이며
-[#20](https://github.com/stadia/cachy-omarchy-overlay/issues/20) 에서 다룬다.
+doctor 는 hypridle 실행을 계속 WARN 한다. 셸이 잠근 채 죽었을 때의
+복구는 §26 이 다룬다.
 
 **잠금 실패 알림.** 응답하지 않는 셸은 알림도 받지 못한다. 전송을 0.5초로 제한하고, 실패하면
 일회용 사용자 유닛이 전송될 때까지 5초 간격으로 다시 시도한다.
@@ -649,3 +622,27 @@ doctor 는 hypridle 실행을 계속 WARN 한다. 고아 락 복구는 별개이
 진행하는 동안 새 delay inhibitor 를 거부하므로, 곧바로 다시 띄우면 실패를 거듭하다 시작 횟수
 제한에 걸려 감시가 아예 멈출 수 있다. doctor 는 이 상태를 준비 완료로 보지 않는다. 실제
 logind 로는 아직 재지 않았다.
+
+---
+
+## §26 잠근 채 죽은 셸의 잠금 이어받기 (4.5.0-6, 2026-12-24, #20)
+
+셸이 화면을 잠근 채 죽으면 Hyprland 는 잠금을 유지한다. 새로 뜬 셸은 `omarchy-hyprland-session-lock-stranded`
+로 이 상태를 알아보고 잠금을 이어받는다. Hyprland 는 `misc:allow_session_lock_restore` 가 켜져 있을 때만 이것을
+허용한다. 기본값은 꺼짐이고, 업스트림은 우리가 쓰지 않는 `default/hypr/looknfeel.lua` 에서 상시로 켠다.
+
+실측은 프로세스·홈·`/run` 을 분리한 헤드리스 mutter 안에 중첩한 Hyprland 0.57.2, quickshell 0.3.2,
+hyprlock 0.9.8 에서 했다. 셸은 SIGKILL 로 죽였고 PAM 은 시험용 비밀번호를 쓰는 가짜 서비스로 바꿨다.
+**실제 로그인 세션에서는 아직 재지 않았다.**
+
+| 상황 | 설정 꺼짐 | 설정 상시 켜짐 | 이어받는 동안만 켬 (패치 0009) |
+| --- | --- | --- | --- |
+| 셸이 잠근 채 죽음 | 새 셸도 거부당해 죽고, 되풀이하다 감독자가 포기한다 | 이어받는다 | 이어받는다. 틀린 비밀번호는 거부, 맞는 비밀번호로 풀리고 다시 잠긴다 |
+| hyprlock 보유 중 셸 기동·재기동 | 가드가 보류, 둘 다 생존 | 가드가 보류, 둘 다 생존 | 가드가 보류, 둘 다 생존 |
+| 그 hyprlock 이 죽음 | 셸이 거듭 죽는다 | 이어받는다 | 이어받는다 |
+| 셸이 잠근 뒤 hyprlock 실행 | hyprlock 이 거부당해 끝난다 | **hyprlock 이 잠금을 빼앗는다. 풀면 세션이 열리는데 셸은 `locked=true` 로 남는다** | hyprlock 이 거부당해 끝난다 |
+
+마지막 행 때문에 상시로 켜지 않는다. 그 상태에서 `omarchy-system-lock` 과 `omarchy-system-sleep-lock` 을 불러 보니
+절전 전 잠금은 exit 0 으로 끝났고, 둘 다 세션을 잠그지 않았다.
+패치 0009 는 셸이 `secure=true` 가 되면 설정을 되돌리고, 이어받지 못해도 약 10초 뒤 되돌린다.
+사용자가 이미 켜 둔 설정은 건드리지 않는다.

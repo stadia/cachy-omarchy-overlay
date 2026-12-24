@@ -1,0 +1,40 @@
+diff --git a/bin/omarchy-hyprland-session-lock-stranded b/bin/omarchy-hyprland-session-lock-stranded
+index 05b8a56cc..1eb5cf894 100755
+--- a/bin/omarchy-hyprland-session-lock-stranded
++++ b/bin/omarchy-hyprland-session-lock-stranded
+@@ -17,3 +17,35 @@ omarchy-hyprland-session-locked || exit
+ if pgrep -u "$UID" -x 'quickshell|qs|hyprlock' | grep -qvxF "$1"; then
+   exit 2
+ fi
++
++# Hyprland hands a held lock over only with misc:allow_session_lock_restore, off
++# by default, and a shell it refuses dies. Left on, any other locker could take
++# the lock from a live shell, which would go on believing that it holds it and
++# never lock again. So turn it on only until this shell has taken the lock.
++restore_allowed() {
++  hyprctl -j getoption misc:allow_session_lock_restore 2>/dev/null | jq -r '.bool' 2>/dev/null
++}
++
++allow_restore() {
++  hyprctl eval "hl.config({ misc = { allow_session_lock_restore = $1 } })" >/dev/null 2>&1
++}
++
++case $(restore_allowed) in
++  true) exit 0 ;;
++  false) ;;
++  *) exit 2 ;;
++esac
++
++allow_restore true
++[[ $(restore_allowed) == "true" ]] || exit 1
++
++(
++  deadline=$((SECONDS + 10))
++  while (( SECONDS < deadline )); do
++    sleep 0.2
++    [[ $(timeout 1s omarchy-shell lock status 2>/dev/null | jq -r '.secure' 2>/dev/null) == "true" ]] && break
++  done
++  allow_restore false
++) </dev/null >/dev/null 2>&1 &
++
++exit 0
