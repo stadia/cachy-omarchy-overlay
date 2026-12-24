@@ -68,3 +68,4 @@ omarchy-setup-security-fingerprint	4.6.2: root 로 시스템 설정(/etc, PAM, �
 omarchy-setup-security-fingerprint-enroll	4.6.2: root 로 시스템 설정(/etc, PAM, 호스트 이름)을 바꾼다. 시스템 구성은 사용자가 CachyOS 방식으로 한다	never
 omarchy-setup-security-passwordless-login	4.6.2: root 로 시스템 설정(/etc, PAM, 호스트 이름)을 바꾼다. 시스템 구성은 사용자가 CachyOS 방식으로 한다	never
 omarchy-camera	4.6.2: 튜닝 웹캠 묶음은 Surface Laptop 8·Zenbook A14(aarch64)·Anduril 전용 하드웨어다. 카메라 위젯은 튜닝이 없으면 숨는다	never
+omarchy-remove-launcher-entry	앱 목록(AppLibrary.qml)의 삭제 동작. 패키지가 소유한 앱을 `sudo pacman -Rns` 로 지운다. 패키지 삭제는 CachyOS 의 pacman/paru 가 소유한다	never

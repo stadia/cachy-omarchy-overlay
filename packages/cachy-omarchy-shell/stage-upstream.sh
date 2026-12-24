@@ -464,6 +464,8 @@ helpers=(
   # 메뉴: dock 초기화, 설명서, 중국/글로벌 판별 가드(읽기 전용).
   omarchy-refresh-dock
   omarchy-launch-manual
+  # 앱 목록이 고른 앱의 버전을 보여 준다(shell/services/AppLibrary.qml). pacman -Qo 읽기 전용.
+  omarchy-launch-versions
   omarchy-region
   omarchy-region-cn
   omarchy-region-global

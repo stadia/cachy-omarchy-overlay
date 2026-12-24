@@ -824,7 +824,11 @@ def return_arrays(text):
     real case and drops the data-table one.
     """
     arrays = []
-    for body in RETURN_ARRAY_RE.findall(text):
+    for m in RETURN_ARRAY_RE.finditer(text):
+        # `return [...].join("|")` builds a string, not an argv.
+        if text.startswith(".join", m.end()):
+            continue
+        body = m.group(1)
         if re.search(r"[A-Za-z_]", QML_STR_RE.sub("", body)):
             arrays.append(body)
     return arrays
@@ -1140,12 +1144,15 @@ def main():
     qml_seed = set()
     plugroot = upstream / "shell/plugins"
     matched_disabled = set()
-    if plugroot.is_dir():
+    shellroot = upstream / "shell"
+    if shellroot.is_dir():
         plugin_ids = load_plugin_ids(plugroot)
         # *.js too, not just *.qml: NotificationLogic.js and friends run
         # commands from the same plugin trees but were invisible to a
         # *.qml-only glob.
-        src_files = list(plugroot.rglob("*.qml")) + list(plugroot.rglob("*.js"))
+        # The whole shell, not only its plugins: services/ and Commons/ run
+        # helpers too (AppLibrary.qml's omarchy-launch-versions).
+        src_files = list(shellroot.rglob("*.qml")) + list(shellroot.rglob("*.js"))
         for src in src_files:
             pid = plugin_id_for(src, plugin_ids, plugroot)
             if pid is not None and pid in disabled:

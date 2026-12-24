@@ -81,15 +81,20 @@ echo '{}' >"$repo/overlay/defaults/shell.json"
 # No root names the helper: a staged one is scanned all the same.
 : >"$repo/overlay/hypr/bindings.lua"
 : >"$repo/docs/COMMAND_AUDIT.md"
+# Shell code outside plugins/ runs helpers too.
+mkdir -p "$tree/usr/share/cachy-omarchy/upstream/shell/services"
+echo 'command: [root.omarchyPath + "/bin/omarchy-fixture-service"]' \
+  >"$tree/usr/share/cachy-omarchy/upstream/shell/services/Fixture.qml"
 printf 'pkgname=cachy-omarchy-shell\ndepends=()\noptdepends=()\n' >"$repo/packages/cachy-omarchy-shell/PKGBUILD"
 : >"$COO_TEST_SANDBOX/empty.tsv"
-printf 'omarchy-fixture\nomarchy-fixture-missing\n' >"$COO_TEST_SANDBOX/helpers.txt"
+printf 'omarchy-fixture\nomarchy-fixture-missing\nomarchy-fixture-service\n' >"$COO_TEST_SANDBOX/helpers.txt"
 out=$(python3 "$REPO_ROOT/tests/runtime/closure_check.py" --tree "$tree" --repo "$repo" \
   --map "$COO_TEST_SANDBOX/empty.tsv" --exceptions "$COO_TEST_SANDBOX/empty.tsv" \
   --upstream-helpers "$COO_TEST_SANDBOX/helpers.txt" 2>/dev/null)
 assert_eq "$?:$out" "1:UNMAPPED_COMMAND coo-no-such-tool
 UNRESOLVED_ARGV omarchy-fixture: [tool, 'x']
-UNSTAGED_REACHABLE omarchy-fixture-missing" "the verdict covers a Python helper"
+UNSTAGED_REACHABLE omarchy-fixture-missing
+UNSTAGED_REACHABLE omarchy-fixture-service" "the verdict covers a Python helper and the whole shell tree"
 
 scan() {
   python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import closure_check as c
@@ -116,7 +121,13 @@ function go() {
   runCtl(["status"])
   save.command = isText ? [root.script, "text"] : [root.script, "image"]
 }
+function profile(own) {
+  return [
+    own ? "own-service" : "no-own-service",
+    "bar"
+  ].join("|")
+}
 QML
-)" "omarchy-ctl" "later blocks and variable-headed argv are not commands"
+)" "omarchy-ctl" "later blocks, variable-headed argv and joined strings are not commands"
 
 [[ $ASSERT_FAILURES -eq 0 ]]

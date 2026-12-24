@@ -27,7 +27,7 @@
 | command | called from | purpose | class | action |
 | --- | --- | --- | --- | --- |
 | `uwsm-app -- gtk-launch` | `AppLibrary.qml` | 앱 실행 | SAFE | package — uwsm 패키지(`cachy-omarchy-shell` hard depends)의 실제 바이너리. compat shim 삭제됨 |
-| `omarchy-remove-launcher-entry` | `AppLibrary.remove` | 숨김 항목 | OPTIONAL / ADAPTED | copy into compat if hide-from-menu를 살릴 때 |
+| `omarchy-remove-launcher-entry` | `AppLibrary.remove` | 앱 목록에서 고른 앱을 지운다. 패키지가 소유한 앱이면 터미널에서 `sudo pacman -Rns` | DISABLED | 올리지 않는다 — 패키지 삭제 경계(`closure-exceptions.tsv`). 앱 목록의 삭제는 실패한다 |
 | 메뉴 `action` 문자열 전반 | `omarchy-menu.jsonc` | 테마/락/캡처/네트워크/업데이트 등 | 혼재 | 0.8.0 감사 실측이 "전체 OS 가정" 분류를 뒤집어 캡처·토글·파워프로파일·기본앱·웹앱·DNS·폰트·재시작·테마 설치 등 self-contained 명령을 verbatim 스테이징했다(스테이징 전수·메뉴 전수 표 참조). 남은 DISABLED 는 아래 대표 목록 |
 
 대표 `DISABLED` (전체 OS 가정 — 감사 실측 후에도 verbatim 불가):
@@ -316,6 +316,7 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-launch-editor` | SAFE | package | M10 clipboard 전이 closure |
 | `omarchy-launch-floating-terminal-with-presentation` | SAFE | package | v0.12.0. 메뉴의 audio restart/passwordless sudo/custom DNS 명령을 gum 프레젠테이션으로 감싸는 런처. restart-gum/show-logo/show-done 과 logo.txt 를 기능 단위로 함께 올린다 |
 | `omarchy-launch-manual` | SAFE | package | 4.6.2 verbatim stage. 메뉴의 설명서 열기 |
+| `omarchy-launch-versions` | SAFE | package | 4.6.2 verbatim stage. 앱 목록이 고른 앱의 패키지 버전을 보여 준다. `pacman -Qo` 읽기 전용 |
 | `omarchy-launch-screensaver` | SAFE | package | 4.6.2. `cachy-omarchy-screensaver` 패키지의 `/usr/lib/omarchy-screensaver/omarchy-screensaver` 를 exec 한다 |
 | `omarchy-launch-shell` | SAFE | package | 업스트림 verbatim. 셸 감독자(최대 5회/분 재기동) — autostart 와 `omarchy-restart-shell` 이 부른다(#11) |
 | `omarchy-launch-terminal` | SAFE | package | 4.6.2 verbatim stage. 같은 작업 디렉터리에서 터미널 실행 |

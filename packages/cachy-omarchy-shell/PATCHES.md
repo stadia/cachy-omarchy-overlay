@@ -147,3 +147,16 @@ evidence: `tests/runtime/test_default_browser.sh`.
 Upstream issue: not filed.
 
 Can remove when: the extension helper is staged, or upstream sets the browser without it.
+
+## App versions with slash-terminated data directories
+
+Patch: `0011-read-app-versions-with-slashed-data-dirs.patch`
+
+Reason: `omarchy-launch-versions` maps each path `pacman -Qo` prints back to the path it passed. With an
+`XDG_DATA_DIRS` entry ending in `/` (flatpak's profile script sets `/usr/local/share/:/usr/share/`) the two differ,
+the lookup is empty and the helper stops at the first app, so the app grid shows no versions. Runtime evidence:
+`tests/runtime/test_launch_versions.sh`.
+
+Upstream issue: not filed.
+
+Can remove when: upstream normalizes the directories itself.
