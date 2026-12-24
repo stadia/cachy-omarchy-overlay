@@ -118,9 +118,12 @@ M3 당시에는 이 호스트에 `uwsm-app` 이 없어 `overlay/compat/bin/uwsm-
 ## 5. IPC 계약
 
 ```bash
-timeout --kill-after=1s "${COO_IPC_TIMEOUT:-2s}" \
+timeout --kill-after=1s "${OMARCHY_SHELL_IPC_TIMEOUT:-2s}" \
   qs ipc -n -p "$OMARCHY_PATH/shell" call -- <target> <method> [args...]
 ```
+
+업스트림 `omarchy-shell <target> <method> [args...]` 가 이 호출을 감싼다.
+`COO_IPC_TIMEOUT` 은 `omarchy-restart-shell` 의 락 조회 타임아웃에만 남아 있다.
 
 - 메뉴 토글(M3): `qs ipc ... call -- shell toggle omarchy.menu '{"menu":"root"}'`
 - 상태 조회: `call -- shell listPlugins`, `call -- shell listShellConfig`
@@ -129,27 +132,29 @@ timeout --kill-after=1s "${COO_IPC_TIMEOUT:-2s}" \
 ### 함정 — IPC 레벨 오류는 stdout + exit 0 으로 온다
 
 `qs ipc` 는 대상/함수가 없을 때 stderr 가 아닌 **stdout 에 오류 문자열을 실어 exit 0**
-으로 반환한다. 그대로 통과시키면 실패가 성공처럼 보인다. 래퍼 `cmd_ipc` 가 알려진 오류
-문자열을 `case` 로 잡아 exit 1 로 바꾼다:
+으로 반환한다. 기동 중 응답도 마찬가지다. 그대로 통과시키면 실패가 성공처럼 보인다.
+업스트림 `omarchy-shell` 이 알려진 문자열을 `case` 로 잡아 exit 1 로 바꾼다:
 
 ```bash
 case $output in
-  "Target not found."|"Function not found."|"Too few arguments provided"*|"Too many arguments provided"*)
+  "Target not found." | "Function not found." | "Too few arguments provided"* | "Too many arguments provided"*)
     fail "$output" ;;
+  "Not ready to accept queries yet"*)
+    fail "omarchy-shell is not ready" ;;
 esac
 ```
 
 > **측정 (M3 Task 1)**: 실행 중인 추출 트리에서 원본 `qs ipc` 는
 > `Target not found.` / `Function not found.` 를 **stdout + exit 0** 으로 낸다.
-> 마침표 포함, 래퍼 `case` 와 바이트 일치. `cachy-omarchy-shell` 은 둘 다 exit 1
-> 로 승격한다. 래퍼 수정 없음.
+> 마침표 포함, `case` 와 바이트 일치. 당시에는 지금은 삭제된 래퍼 명령
+> `cachy-omarchy-shell` 이 둘 다 exit 1 로 승격했다.
 
 ### 타임아웃 분류
 
-| exit | 의미 | 래퍼 동작 |
+| `qs ipc` exit | 의미 | `omarchy-shell` 동작 |
 | --- | --- | --- |
-| `124` / `137` | `timeout` 초과 — 셸이 응답하지 않음 | exit 1 "셸이 응답하지 않는다" |
-| `!= 0` (그 외) | `qs ipc` 자체 실패 — 셸이 실행 중이 아님 | exit 1 "셸이 실행 중이 아니다" |
+| `124` / `137` | `timeout` 초과 — 셸이 응답하지 않음 | exit 1 `omarchy-shell is not responding` |
+| `!= 0` (그 외) | `qs ipc` 자체 실패 — 셸이 실행 중이 아님 | exit 1 `omarchy-shell is not running` |
 | `0` | IPC 도달 성공 (위 함정 case 처리 후) | stdout 출력 |
 
 ---
@@ -230,8 +235,8 @@ uwsm 패키지 소유 실 바이너리다 (shim 삭제). SPEC §45.
   에서 `omarchy-theme-set` 부재는 exact note.
 - `tests/runtime/test_doctor.sh` — 세션 `OMARCHY_PATH` 부재 FAIL, 개별
   `omarchy-theme-set`/`omarchy-shell` 노출.
-- `tests/runtime/test_app_scope.sh` — 추출 셸만 기동하고 `--restart` 도 그
-  추출 경로 패턴에만 매칭, AppLibrary→real `/usr/bin/uwsm-app`→`app-graphical.slice`.
+- `tests/runtime/test_app_scope.sh` — 추출 셸만 기동하고, 재시작은 그 경로의
+  `quickshell kill` + `omarchy-launch-shell` 로 흉내 낸다. AppLibrary→real `/usr/bin/uwsm-app`→`app-graphical.slice`.
 
 측정 당시 있었던 doctor 의 `pacman -Qqo` uwsm-app 소유권 검사와
 `test_app_scope_safety.sh`(`test_app_scope.sh` 본문 문자열 고정)는 지웠다.
@@ -258,15 +263,14 @@ SUPER+K 는 사용자가 직접 눌러 둘 다 정상 확인. 메뉴 Style > The
 
 M10 이 남긴 audio-output-switch / audio-tuning / brightness-display 체인과
 메뉴 `when` 가드 `omarchy-hw-touchpad`/`-touchscreen` 을 verbatim 으로
-스테이징한다. 래퍼가 필요한 `omarchy-hw-laptop` 과
-`omarchy-hyprland-monitor-internal(-mirror)` 는 올리지 않는다 — CachyOS
-Hyprland 설정이 `~/.local/state/omarchy/toggles/hypr/` 를 source 하지 않아
-가드만 올리면 동작하지 않는 메뉴 행이 드러난다.
+스테이징한다. 당시 보류한 `omarchy-hw-laptop` 과
+`omarchy-hyprland-monitor-internal(-mirror)` 도 이후 0.8.0 에서 스테이징했다.
+이들이 쓰는 `~/.local/state/omarchy/toggles/hypr/` 연결은 §23 이 다룬다.
 
 패키지는 사용자 `~/.config/pipewire` 와 systemd --user 유닛을 만들지 않는다.
 `omarchy-audio-tuning on` 이 `$OMARCHY_PATH/default/audio` 와
 `default/systemd/user/omarchy-speaker-tuning.service` 템플릿을 복사한다.
-`brightnessctl` / `ddcutil` / `lsp-plugins-lv2` 는 optdepends. XF86 키는
+`brightnessctl` / `ddcutil` / `lsp-plugins-lv2` 는 v0.12.1 부터 hard depends. XF86 키는
 주입하지 않는다 (M10 D6).
 
 단위 증거 (sandbox HOME + fake pactl/wpctl/hyprctl/brightnessctl, 실 세션
@@ -276,8 +280,8 @@ Hyprland 설정이 `~/.local/state/omarchy/toggles/hypr/` 를 source 하지 않�
   verbatim, audio/unit 템플릿, crash-watch 미스테이징.
 - `tests/runtime/test_audio_brightness_input_helpers.sh` — switch 순환,
   hw-display sysfs, brightness +5%, touchpad toggle 상태 파일.
-- `tests/package/test_forbidden.sh` — brightnessctl/ddcutil 은 depends 가
-  아니라 optdepends.
+- `tests/package/test_forbidden.sh` — brightnessctl/ddcutil 등이 optdepends 가
+  아니라 depends 에 있음(v0.12.1 승격).
 
 ### 21.1 라이브 실측 (2026-08-19 22:54–22:56 KST)
 
@@ -339,7 +343,7 @@ quickshell 0.3.0, 격리 셸은 `/usr/share/cachy-omarchy/upstream` 사본을
 | --- | --- |
 | hyprlock 은 누가 소유하나 | `hyprlock 0.9.6-2.1` (우리 패키지 아님) |
 | 우리 패키지가 hyprlock 경로/`/etc`/시스템 유닛을 소유하나 | 두 아카이브 모두 **0건** |
-| 우리 코드가 lock 데몬을 stop/mask/disable/제거하나 | `pkill`/`killall`/`systemctl stop|mask|disable`/`pacman -R` **일치 0건**. 트리 안의 유일한 종료는 `cachy-omarchy-shell --restart` 가 `quickshell kill -p <경로> --any-display` 로 **자기 트리의 셸**을 정상 종료시키는 것 |
+| 우리 코드가 lock 데몬을 stop/mask/disable/제거하나 | `pkill`/`killall`/`systemctl stop\|mask\|disable`/`pacman -R` **일치 0건**. 트리 안의 유일한 종료는 `omarchy-restart-shell`(측정 당시 `cachy-omarchy-shell --restart`)이 `quickshell kill -p <경로> --any-display` 로 **자기 트리의 셸**을 정상 종료시키는 것 |
 | hyprlock 은 데몬인가 | 아니다 — 온디맨드 실행. 정지할 상주 프로세스 자체가 없다 |
 
 부수 관측: **이 호스트에는 `~/.config/hypr/hyprlock.conf` 가 없다.** 설치돼
@@ -385,7 +389,7 @@ quickshell/qs/hyprlock 프로세스가 살아 있으면 exit 2(미정)로 회수
 [#20](https://github.com/stadia/cachy-omarchy-overlay/issues/20)에서 hyprlock 보유 중과
 셸 단독 잠금 후 크래시·재기동을 각각 검증할 때까지 두 헬퍼의 미스테이징을 유지한다.
 
-아래는 이전 호출 경로와 실측 기록이다.
+아래 호출 경로와 크래시 로그는 4.0.5 이전 기록이다.
 
 `Service.qml` 의 `checkStrandedLock()` 은 `omarchy-hyprland-session-locked` 를
 불러 exit 0(=세션 잠김)이고 그 잠금이 우리 것이 아니면 `strandedLock` 으로
@@ -418,7 +422,7 @@ WARN: The Wayland connection experienced a fatal error
 | 상태 | hyprlock 잠금 중 셸 재시작 |
 | --- | --- |
 | 현재(헬퍼 미스테이징) | 셸 정상 기동, 개입 없음, hyprlock 유지 — **실측** |
-| 헬퍼 스테이징 시 | 셸이 잠금 탈취 시도 → 거부 → **매번 사망** — **실측** |
+| 헬퍼 스테이징 시(4.0.5 이전 경로) | 셸이 잠금 탈취 시도 → 거부 → **매번 사망** — **실측** |
 
 `tests/package/test_staged_helpers.sh` 가 이 미스테이징을 의도로
 고정한다(사유는 `staged-helpers.tsv` 행의 note). 헬퍼 폐쇄(P08)를 이유로 나중에 올리려면 크래시를 먼저
@@ -593,11 +597,12 @@ PR #18에서 `cachy-omarchy-shell` 실행 명령을 지우고 이곳으로 통�
 옛 인스턴스가 사라지길 기다렸다가 `hyprctl dispatch` 로 `omarchy-launch-shell` 을
 띄운다. TERM 으로 죽이면 업스트림 감독자가 되살려 이중 기동하므로 쓰지 않는다. (v0.12.0 에는 사이에 `cachy-omarchy-reload`
 별칭이 있었으나 `--restart` 와 같은 일이라 지웠다.) 업스트림 `omarchy-restart-shell` 을
-verbatim 으로 올리지 않은 이유: 원본은 미스테이징 헬퍼 2개
-(`omarchy-hyprland-session-locked`, `omarchy-system-sleep-lock`)를 전제하고
-`quickshell kill` 이 종료까지 블록하는 빌드를 가정한다. kill 직후에도 죽어가는
-인스턴스가 남을 수 있어(새로 띄우면 `already running` 으로 exit 0 → 감독자가 의도된
-정지로 읽는다) 우리 `omarchy-restart-shell`은 사라질 때까지 기다린다. (`omarchy-launch-shell`
+verbatim 으로 올리지 않은 이유: 원본은 의도적으로 미스테이징한
+`omarchy-hyprland-session-locked`로 잠금을 판별한다. 그대로 올리면 헬퍼 부재(127)가
+"잠기지 않음"으로 읽혀 잠금 거부가 빠진다. 고아 락이면 재시작 뒤 재잠금까지 시도하는
+경로도 #20 검증 전이라 쓰지 않는다. kill 직후에는 죽어가는 인스턴스가 남을 수 있어
+(새로 띄우면 `already running` 으로 exit 0 → 감독자가 의도된 정지로 읽는다), 4.0.5
+원본과 마찬가지로 사라질 때까지 기다린다. (`omarchy-launch-shell`
 은 #11 에서 verbatim 스테이징됐다.)
 
 **stranded-lock recovery 를 이 체인에 넣지 않은 이유.**

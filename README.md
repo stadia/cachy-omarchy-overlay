@@ -114,9 +114,10 @@ warns about a leftover block. The tools never edit or delete either file.
 
 ## Session lifecycle
 
-The idle → screensaver → lock → wake chain is packaged: idle timeout dims the
-keyboard backlight (`off`) and locks the screen, an explicit lock request
-launches the terminal screensaver, and waking restores the keyboard backlight.
+The idle → screensaver → lock → wake chain is packaged: the idle timer launches
+the terminal screensaver, and a later timer locks the screen, which closes the
+screensaver. While locked, the display and keyboard backlight turn off (`off`);
+waking restores them (`restore`).
 There is no laptop-lid trigger in this product — upstream's lid-switch
 keybinding (`default/hypr/bindings/utilities.lua`) is never staged, so closing
 the lid does not run `omarchy-hyprland-monitor-clamshell` here. That helper is
@@ -126,8 +127,9 @@ still shipped and still reachable, just transitively, through the same
 `up`/`down`/`cycle` are upstream media-key (XF86Kbd*) bindings this overlay
 does not ship.
 
-Optional: install `ttfx` (AUR) for the idle screensaver. Without it the
-screensaver simply does not start; locking still works. `socat`, used for
+Optional: the idle screensaver needs `ttfx` and `xdg-terminal-exec` (both AUR),
+with Alacritty, Foot, Ghostty or Kitty as the default terminal. Without them the
+screensaver does not start; locking still works. `socat`, used for
 multi-monitor placement, is already a package dependency. The clamshell/toggle
 seam that this chain uses only runs for `hyprland.lua` configs (see `docs/RUNTIME_STARTUP.md`).
 
@@ -145,17 +147,35 @@ without `--force`. If `cachy-omarchy-doctor` reports that SUPER+K still runs the
 
 ## Build and install
 
+The build reads the pinned upstream source from `build/omarchy`. Prepare it once
+after a fresh clone:
+
+```bash
+source upstream.lock
+git clone "$OMARCHY_REPOSITORY" build/omarchy
+git -C build/omarchy checkout --detach "$OMARCHY_COMMIT"
+```
+
+Then build, test, install and set up:
+
 ```bash
 bin/build-packages           # build both packages + audit into build/
 bin/test-packages            # full suite against the build/ artifacts
 bin/install-packages --install   # sudo pacman -U the current pair from build/
 cachy-omarchy-init           # one-time: create bindings and user state
-cachy-omarchy-doctor         # check session, runtime and user configuration
 ```
 
-Build and runtime validation require CachyOS/Arch with the session requirements
-above. After the first setup, log out and back into the uwsm-managed Hyprland
-session to load the session environment and shell autostart.
+Building and testing need CachyOS/Arch but no graphical session; the live Wayland
+tests are skipped without one. Running the shell and validating it live need the
+session described above.
+
+After the first setup, log out and back into the uwsm-managed Hyprland session to
+load the session environment and shell autostart. Then run the diagnostics; before
+that login, doctor reports the missing `OMARCHY_PATH` as a failure:
+
+```bash
+cachy-omarchy-doctor         # check session, runtime and user configuration
+```
 
 `cachy-omarchy-init` also configures the lock screen the first time it runs. It
 delegates to the upstream `omarchy-apply-lock` helper, which writes
@@ -180,7 +200,7 @@ The rollback target is the next lower version present in `build/`, which may be 
 
 ```bash
 ./tests/test.sh              # full suite (each test runs in an isolated sandbox HOME)
-./tests/test.sh wrapper      # run a filtered subset
+./tests/test.sh doctor       # run a filtered subset
 ```
 
 Document map:

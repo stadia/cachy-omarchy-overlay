@@ -164,7 +164,7 @@ python3 tests/runtime/closure_check.py --tree <추출한 트리> --repo . \
 `docs/COMMAND_AUDIT.md` 는 메뉴/셸이 도달하는 헬퍼를 감사 대상으로 삼고, 이 절의
 클로저 스캐너는 다른 도달성 정의(BFS 루트 + 인벤토리)를 쓴다. 그래서
 `tests/data/closure-exceptions.tsv`의 예외에는 `COMMAND_AUDIT.md`에 개별 행이
-없는 이름도 있다. 이것은 **범위 차이**이며, 개수는 아래 명령으로 현재 데이터를
+없는 이름도 있다. 이것은 **범위 차이**이며, 목록은 아래 명령으로 현재 데이터를
 기준으로 확인한다. 묶음 행으로 설명된 헬퍼도 개별 행 검사에서는 출력된다.
 
 ```bash

@@ -111,9 +111,9 @@ helper 와 런타임 의존성(`jq`, `wl-clipboard`, `wtype`, `wireplumber`,
 
 ## 세션 생명주기
 
-idle → screensaver → lock → wake 체인이 패키징돼 있다: idle 타임아웃은 키보드
-백라이트를 끄고(`off`) 화면을 잠그며, 명시적 lock 요청은 터미널
-스크린세이버를 띄우고, 깨어날 때 키보드 백라이트를 복원한다(`restore`). 이
+idle → screensaver → lock → wake 체인이 패키징돼 있다: idle 타이머가 터미널
+스크린세이버를 띄우고, 뒤이은 타이머가 화면을 잠그면서 스크린세이버를 닫는다.
+잠긴 동안 화면과 키보드 백라이트를 끄고(`off`), 깨어날 때 복원한다(`restore`). 이
 제품에는 노트북 뚜껑 트리거가 없다 — 업스트림 뚜껑 스위치 바인딩
 (`default/hypr/bindings/utilities.lua`)은 전혀 스테이징되지 않으므로, 이
 빌드에서는 뚜껑을 닫아도 `omarchy-hyprland-monitor-clamshell`이 불리지
@@ -123,10 +123,11 @@ idle → screensaver → lock → wake 체인이 패키징돼 있다: idle 타�
 `up`/`down`/`cycle`은 이 오버레이가 스테이징하지 않는 업스트림 미디어 키
 (XF86Kbd*) 바인딩 전용이다.
 
-선택: idle 스크린세이버를 쓰려면 `ttfx`(AUR)를 설치한다. 없으면
-스크린세이버만 조용히 뜨지 않으며 잠금은 동작한다. 다중 모니터 배치에 쓰는
-`socat`은 이미 패키지 필수 의존성이다. 이 체인이 쓰는 clamshell/toggle seam 은 `hyprland.lua` 설정에서만 동작한다
-(`docs/RUNTIME_STARTUP.md` 참고).
+선택: idle 스크린세이버에는 `ttfx`와 `xdg-terminal-exec`(둘 다 AUR)가 필요하고,
+기본 터미널이 Alacritty·Foot·Ghostty·Kitty 중 하나여야 한다. 없으면
+스크린세이버만 뜨지 않으며 잠금은 동작한다. 다중 모니터 배치에 쓰는
+`socat`은 이미 패키지 필수 의존성이다. 이 체인이 쓰는 clamshell/toggle seam 은
+`hyprland.lua` 설정에서만 동작한다(`docs/RUNTIME_STARTUP.md` 참고).
 
 ## 기동 모델
 
@@ -142,17 +143,35 @@ idle → screensaver → lock → wake 체인이 패키징돼 있다: idle 타�
 
 ## 빌드와 설치
 
+빌드는 핀된 업스트림 소스를 `build/omarchy` 에서 읽는다. 새로 클론했다면 한 번
+준비한다:
+
+```bash
+source upstream.lock
+git clone "$OMARCHY_REPOSITORY" build/omarchy
+git -C build/omarchy checkout --detach "$OMARCHY_COMMIT"
+```
+
+그다음 빌드·테스트·설치·설정을 진행한다:
+
 ```bash
 bin/build-packages           # 두 패키지 빌드 + 감사, 결과는 build/ 에
 bin/test-packages            # build/ 아티팩트 대상 전체 스위트
 bin/install-packages --install   # build/ 의 현재 두 파일을 sudo pacman -U
 cachy-omarchy-init           # 최초 1회: 바인딩 + 사용자 상태 생성
-cachy-omarchy-doctor         # 세션·런타임·사용자 설정 진단
 ```
 
-빌드와 런타임 검증은 위 세션 요구사항을 갖춘 CachyOS/Arch 환경에서 실행한다.
+빌드와 테스트에는 CachyOS/Arch 가 필요하지만 그래픽 세션은 필요 없다. 세션이
+없으면 라이브 Wayland 테스트는 건너뛴다. 셸 실행과 라이브 검증에는 위 세션
+요구사항이 필요하다.
+
 최초 설정 뒤에는 로그아웃하고 uwsm 관리 Hyprland 세션으로 다시 로그인해
-세션 환경과 셸 자동 기동을 적용한다.
+세션 환경과 셸 자동 기동을 적용한다. 그다음 진단을 실행한다. 다시 로그인하기
+전에는 doctor 가 `OMARCHY_PATH` 부재를 FAIL 로 보고한다:
+
+```bash
+cachy-omarchy-doctor         # 세션·런타임·사용자 설정 진단
+```
 
 `cachy-omarchy-init` 은 첫 실행에서 잠금 화면도 설정한다. 업스트림
 `omarchy-apply-lock` 헬퍼에 위임하며, 그 헬퍼가 `/etc/pam.d/omarchy-lock-password`
@@ -184,7 +203,7 @@ rollback 전체가 실패한다. 끝난 뒤에는 `omarchy-restart-shell` 로 �
 
 ```bash
 ./tests/test.sh              # 전체 테스트 (각 테스트는 격리 샌드박스 HOME에서 실행)
-./tests/test.sh wrapper      # 필터 실행
+./tests/test.sh doctor       # 필터 실행
 ```
 
 문서 지도:
