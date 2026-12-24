@@ -735,6 +735,7 @@ cachy-omarchy-overlay/
 │   ├── bin/                          # cachy-omarchy-{shell,launcher,bindings,init,doctor}
 │   ├── compat/bin/                   # 업스트림 이름의 적응 카피 (§44)
 │   ├── defaults/shell.json           # 셸 패키지가 설치하는 기본 설정(업스트림과 동일 내용)
+│   ├── defaults/screensaver.txt      # 스크린세이버 기본 문구(CACHYOS)
 │   ├── hypr/bindings.lua             # 관리 블록이 불러오는 바인딩 정본
 │   └── uwsm/10-cachy-omarchy         # 세션 환경 드롭인 (§45)
 ├── bin/                              # check-upstream, update-upstream, build-packages,
@@ -1543,6 +1544,9 @@ Initial developer installation:
 sudo pacman -U build/cachy-omarchy-shell-<ver>-<rel>-any.pkg.tar.zst build/cachy-omarchy-overlay-<ver>-<rel>-any.pkg.tar.zst
 ```
 
+그 뒤 `ttfx`(AUR, 스크린세이버 렌더러)가 없으면 `paru -S --needed --nocheck --noprovides ttfx` 를 실행한다. `paru` 가
+없거나 설치에 실패해도 알리기만 한다.
+
 No install script should blindly copy files into `/usr`.
 
 ---
@@ -1612,7 +1616,7 @@ keybinding invocation
 It should also report installed package versions:
 
 ```text
-Upstream Omarchy runtime: 4.5.0-2
+Upstream Omarchy runtime: 4.5.0-5
 Overlay integration:      1.0.2-9
 ```
 

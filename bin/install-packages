@@ -6,6 +6,7 @@ repo_root=${COO_REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
 build_dir=${COO_BUILD_DIR:-$repo_root/build}
 pacman_bin=${COO_PACMAN_BIN:-}
 sudo_bin=${COO_SUDO_BIN:-sudo}
+paru_bin=${COO_PARU_BIN:-paru}
 fail() { printf 'error: %s\n' "$1" >&2; exit 1; }
 # shellcheck disable=SC1091
 source "$repo_root/bin/package-names.sh"
@@ -13,11 +14,11 @@ source "$repo_root/bin/package-names.sh"
 # Elevate only the pacman transaction, never the whole script. COO_PACMAN_BIN
 # overrides verbatim (tests substitute a fake pacman) and is never wrapped.
 if [[ -n $pacman_bin ]]; then
-  pacman_cmd=("$pacman_bin")
+  pacman_cmd=("$pacman_bin"); query_cmd=("$pacman_bin")
 elif (( EUID == 0 )); then
   fail 'do not run install-packages with sudo; run it as your normal user — it elevates only the pacman transaction itself. Usage: ./bin/install-packages --install'
 else
-  pacman_cmd=("$sudo_bin" pacman)
+  pacman_cmd=("$sudo_bin" pacman); query_cmd=(pacman)
 fi
 
 [[ ${1:-} == --install && $# -eq 1 ]] || { printf 'Usage: install-packages --install\n' >&2; exit 1; }
@@ -28,3 +29,17 @@ for name in "$COO_SHELL_ARTIFACT" "$COO_OVERLAY_ARTIFACT"; do
 done
 "${pacman_cmd[@]}" -U "$build_dir/$COO_SHELL_ARTIFACT" "$build_dir/$COO_OVERLAY_ARTIFACT"
 printf 'installed: %s %s\n' "$COO_SHELL_ARTIFACT" "$COO_OVERLAY_ARTIFACT"
+
+# The idle screensaver needs ttfx. It is only in the AUR, so pacman cannot pull
+# it in as a dependency. The packages work without it, so this never fails.
+# --nocheck: easing_matches_python_bit_exactly in ttfx 0.5.1 is off by about
+# 1e-16 with Rust 1.100, which stops the build. Drop it once upstream passes.
+# --noprovides: hypa-ttfx-bin provides ttfx too, and paru would ask which one.
+ttfx_args=(-S --needed --nocheck --noprovides ttfx)
+if ! "${query_cmd[@]}" -Q ttfx >/dev/null 2>&1; then
+  if ! command -v "$paru_bin" >/dev/null 2>&1; then
+    printf 'note: paru not found; install ttfx from the AUR for the idle screensaver\n'
+  elif ! "$paru_bin" "${ttfx_args[@]}"; then
+    printf 'warning: could not install ttfx; the idle screensaver stays off (retry: paru %s)\n' "${ttfx_args[*]}" >&2
+  fi
+fi

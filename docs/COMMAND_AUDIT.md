@@ -290,7 +290,7 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-launch-discord-community` | SAFE | package | 0.8.0 런처. cmd-present discord 가드 후 launch-webapp 전이 |
 | `omarchy-launch-editor` | SAFE | package | M10 clipboard 전이 closure |
 | `omarchy-launch-floating-terminal-with-presentation` | SAFE | package | v0.12.0. 메뉴의 audio restart/passwordless sudo/custom DNS 명령을 gum 프레젠테이션으로 감싸는 런처. restart-gum/show-logo/show-done 과 logo.txt 를 기능 단위로 함께 올린다 |
-| `omarchy-launch-screensaver` | SAFE | package | 0.11.0. 짝 헬퍼 `omarchy-screensaver` 와 함께 스테이징 — 하나만 올리면 창이 뜨고 본체가 127 로 즉시 죽는다. `tests/data/closure-exceptions.tsv` 예외 행 회수 |
+| `omarchy-launch-screensaver` | ADAPTED | package | 패치 0008(`ttfx` 가 없으면 띄우지 않는다). 0.11.0. 짝 헬퍼 `omarchy-screensaver` 와 함께 스테이징 — 하나만 올리면 창이 뜨고 본체가 127 로 즉시 죽는다. `tests/data/closure-exceptions.tsv` 예외 행 회수 |
 | `omarchy-launch-shell` | SAFE | package | 업스트림 verbatim. 셸 감독자(최대 5회/분 재기동) — autostart 와 `omarchy-restart-shell` 이 부른다(#11) |
 | `omarchy-launch-tui` | SAFE | package | M10 clipboard 전이 closure |
 | `omarchy-launch-webapp` | SAFE | package | 0.8.0 런처 keystone. .desktop Exec 추출 → uwsm-app --app=$url. omarchy-* 의존 0 |
@@ -325,7 +325,7 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-restart-terminal` | SAFE | package | M9 theme-set post 훅 — 새 팔레트 반영 |
 | `omarchy-restart-trackpad` | SAFE | package | 0.8.0. i2c_hid_acpi 언바인드/바인드 + modprobe. 표준 sysfs/sudo |
 | `omarchy-restart-wifi` | SAFE | package | 0.8.0. rfkill unblock wifi + nmcli radio. 표준 도구 |
-| `omarchy-screensaver` | SAFE | package | 0.11.0. 스크린세이버 본체 — `omarchy-launch-screensaver` 가 터미널 안에서 exec 한다. ttfx(AUR)로 효과를 그린다 |
+| `omarchy-screensaver` | ADAPTED | package | 패치 0008(문구 파일이 없거나 `ttfx` 가 그리지 못하면 패키지의 `CACHYOS` 문구). 0.11.0. 스크린세이버 본체 — `omarchy-launch-screensaver` 가 터미널 안에서 exec 한다. ttfx(AUR)로 효과를 그린다 |
 | `omarchy-security-functions` | SAFE | package | 4.5.0. `omarchy-sudo-passwordless` 가 source 하는 함수 모음. 직접 실행하면 exit 64 |
 | `omarchy-shell` | SAFE | package | 업스트림 verbatim. 셸 IPC 클라이언트 — compat shim 을 대체한다(#11) |
 | `omarchy-shell-config` | SAFE | package | `omarchy-bar` 가 source 하는 설정 헬퍼 |
@@ -511,7 +511,7 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-launch-config-editor` | SAFE | package | 0.8.0 verbatim stage. launch-editor(staged) 3행 래퍼 |
 | `omarchy-launch-discord-community` | SAFE | package | 0.8.0 verbatim stage. cmd-present discord 후 launch-webapp 전이 |
 | `omarchy-launch-floating-terminal-with-presentation` | SAFE | package | v0.12.0. gum 프레젠테이션 레이어(`omarchy-restart-gum`/`-show-logo`/`-show-done`)와 logo.txt를 기능 단위로 함께 스테이징해 audio restart/passwordless sudo/custom DNS 메뉴 행을 닫았다 |
-| `omarchy-launch-screensaver` | SAFE | package | 0.11.0 verbatim stage. 짝 헬퍼 `omarchy-screensaver` 와 함께 올린다 — 하나만 올리면 창이 뜨고 본체가 127 로 즉시 죽는다. `tests/data/closure-exceptions.tsv` 예외 행 회수 |
+| `omarchy-launch-screensaver` | ADAPTED | package | 0.11.0 stage, 패치 0008. 짝 헬퍼 `omarchy-screensaver` 와 함께 올린다 — 하나만 올리면 창이 뜨고 본체가 127 로 즉시 죽는다. `tests/data/closure-exceptions.tsv` 예외 행 회수 |
 | `omarchy-launch-webapp` | SAFE | package | 0.8.0 verbatim stage. .desktop Exec 추출 → uwsm-app --app=$url. keystone |
 | `omarchy-menu` | SAFE | package | 0.8.0 verbatim stage. 순수 IPC 래퍼 — omarchy-shell toggle/summon/hide/call |
 | `omarchy-menu-emoji` | SAFE | package | M10: verbatim stage (`shell toggle omarchy.emojis`) + `omarchy-menu-emoji-insert` closure. wtype/wl-copy 는 hard depends |

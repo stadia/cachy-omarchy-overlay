@@ -1,0 +1,58 @@
+diff --git a/bin/omarchy-launch-screensaver b/bin/omarchy-launch-screensaver
+index 3db5acfe9..95ecd9fd6 100755
+--- a/bin/omarchy-launch-screensaver
++++ b/bin/omarchy-launch-screensaver
+@@ -2,6 +2,11 @@
+ 
+ # omarchy:summary=Launch the Omarchy screensaver in the default terminal on the system with the correct font configuration.
+ 
++# Without its renderer the screensaver would only print "command not found" in a loop
++if omarchy-cmd-missing ttfx; then
++  exit 1
++fi
++
+ # Exit early if screensaver is already running
+ pgrep -f '[o]rg.omarchy.screensaver' && exit 0
+ 
+diff --git a/bin/omarchy-screensaver b/bin/omarchy-screensaver
+index 44cbfad2c..3e4155ba9 100755
+--- a/bin/omarchy-screensaver
++++ b/bin/omarchy-screensaver
+@@ -21,8 +21,6 @@ stty -echo 2>/dev/null  # Don't echo the key that stops the screensaver into the
+ 
+ hyprctl eval 'hl.config({ cursor = { invisible = true } })' &>/dev/null || hyprctl keyword cursor:invisible true &>/dev/null
+ 
+-tty=$(tty 2>/dev/null)
+-
+ # Terminals allocate the pty at the default 80x24 and only resize it once the
+ # compositor has told the window how big it is. ttfx measures the terminal once,
+ # at startup, so starting it before the resize lands sizes an 80x24 canvas and
+@@ -36,14 +34,26 @@ wait_for_terminal_resize() {
+ 
+ wait_for_terminal_resize
+ 
++# The installer that copies the default text into place is not part of this package
++default_text=$OMARCHY_PATH/default/cachy-omarchy/screensaver.txt
++text=~/.config/omarchy/branding/screensaver.txt
++[[ -s $text ]] || text=$default_text
++
+ while true; do
+-  ttfx -i ~/.config/omarchy/branding/screensaver.txt \
++  ttfx -i "$text" \
+     --frame-rate 120 --canvas-width 0 --canvas-height 0 --reuse-canvas --anchor-canvas c --anchor-text c\
+     --random-effect --no-eol --no-restore-cursor &
++  ttfx_pid=$!
+ 
+-  while pgrep -t "${tty#/dev/}" -x ttfx >/dev/null; do
++  while kill -0 "$ttfx_pid" 2>/dev/null; do
+     if read -n1 -t 1 || ! screensaver_in_focus; then
+       exit_screensaver
+     fi
+   done
++
++  # ttfx fails at once on text it cannot read or draw, and would be restarted forever
++  if ! wait "$ttfx_pid"; then
++    [[ $text != "$default_text" ]] || exit_screensaver
++    text=$default_text
++  fi
+ done

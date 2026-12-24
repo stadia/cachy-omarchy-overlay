@@ -114,3 +114,20 @@ resume. Covered by `tests/runtime/test_sleep_lock.sh`.
 Upstream issue: not filed.
 
 Can remove when: upstream checks for a foreign lock before asking the shell, and bounds and retries the warning.
+
+## Screensaver skipped without ttfx, default text
+
+Patch: `0008-skip-screensaver-without-ttfx-and-draw-default-text.patch`
+
+Reason: `ttfx`, which draws the idle screensaver, is AUR-only and so an optdepend. Upstream installs it and
+dropped the launcher's check for it between 4.0.5 and 4.5.0; without it the screensaver still opened and
+printed `ttfx: command not found` in a loop that never waits. The patch puts the check back. The text to
+draw, `~/.config/omarchy/branding/screensaver.txt`, is not created by this package either, so a missing or
+empty file now falls back to our `overlay/defaults/screensaver.txt`, which reads CACHYOS.
+So does text that `ttfx` rejects (blank, unreadable, not UTF-8): it exits 1 at once and upstream restarts it without
+a wait. If the default fails too, the screensaver closes. The loop now follows the process it started instead of
+`pgrep`, which it needs for the exit status. Covered by `tests/runtime/test_screensaver.sh`.
+
+Upstream issue: none; upstream installs `ttfx` and the text file.
+
+Can remove when: `ttfx` can be a hard dependency and this package creates the text file.

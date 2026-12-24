@@ -374,7 +374,8 @@ helpers=(
   # 스크린세이버 짝. idle/Service.qml:68 과 메뉴 system.screensaver 가
   # launch 를 부르고, launch 가 터미널 안에서 본체를 exec 한다 — 짝으로 온다.
   # ttfx 는 리포에 없다(AUR). 부재는 crash 가 아니라 launch 첫 줄의
-  # `omarchy-cmd-missing ttfx && exit 1` 로 흡수된다 — 그 가드가 Task 1 이다.
+  # `omarchy-cmd-missing ttfx && exit 1` 로 흡수된다.
+  # 4.5.0 이 그 가드를 없애서 패치 0008 이 되살린다.
   omarchy-screensaver
   omarchy-launch-screensaver
   # 바 투명 모드 텍스트 대비색. Bar.qml:834 가
@@ -445,6 +446,9 @@ install -d "$dest/usr/bin"
 for helper in "${helpers[@]}"; do
   ln -sf "../share/cachy-omarchy/upstream/bin/$helper" "$dest/usr/bin/$helper"
 done
+# 스크린세이버 기본 문구(CACHYOS). 우리 파일이라 업스트림 이름과 겹치지 않는 디렉터리에 둔다.
+install -D -m644 "$defaults/screensaver.txt" \
+  "$dest/usr/share/cachy-omarchy/upstream/default/cachy-omarchy/screensaver.txt"
 # 정본 shell.json 은 overlay/defaults 에 있고 핀 커밋 업스트림 원본과 동일하다
 # (M8 원칙 0: 억제는 실측 충돌이 있을 때만). 그래도 업스트림 파일을 그냥 두지
 # 않고 우리 정본에서 설치한다 — 그래야 리베이스로 기본값이 조용히 바뀌면

@@ -71,8 +71,8 @@ verbatim	omarchy-hw-clamshell	idle -> screensaver -> lock -> wake chain
 verbatim	omarchy-brightness-keyboard	idle -> screensaver -> lock -> wake chain
 verbatim	omarchy-hyprland-monitor-clamshell	idle -> screensaver -> lock -> wake chain
 verbatim	omarchy-system-wake	idle -> screensaver -> lock -> wake chain
-verbatim	omarchy-screensaver	idle -> screensaver -> lock -> wake chain
-verbatim	omarchy-launch-screensaver	idle -> screensaver -> lock -> wake chain
+exec	omarchy-screensaver	patched upstream helper (0008): idle -> screensaver -> lock -> wake chain
+exec	omarchy-launch-screensaver	patched upstream helper (0008): idle -> screensaver -> lock -> wake chain
 data	default/alacritty/screensaver.toml	per-terminal screensaver config (kitty needs none)
 data	default/foot/screensaver.ini	per-terminal screensaver config (kitty needs none)
 data	default/ghostty/screensaver	per-terminal screensaver config (kitty needs none)

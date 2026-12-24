@@ -7,7 +7,7 @@ assert_file_exists "$readme" "patches README"
 
 mapfile -t patches < <(find "$REPO_ROOT/packages/cachy-omarchy-shell" -maxdepth 1 -name '*.patch' -type f -printf '%f\n' | sort)
 assert_eq "${patches[*]}" \
-  "0001-stop-plugin-watcher-on-shell-exit.patch 0002-cancel-polkit-flow-before-session-lock.patch 0003-adapt-menu-keybindings-to-cachy-hyprland.patch 0004-load-helpers-before-toggles.patch 0005-convert-saved-layouts-before-default-change.patch 0006-offer-only-generated-locales.patch 0007-leave-foreign-locks-and-retry-lock-warning.patch" \
+  "0001-stop-plugin-watcher-on-shell-exit.patch 0002-cancel-polkit-flow-before-session-lock.patch 0003-adapt-menu-keybindings-to-cachy-hyprland.patch 0004-load-helpers-before-toggles.patch 0005-convert-saved-layouts-before-default-change.patch 0006-offer-only-generated-locales.patch 0007-leave-foreign-locks-and-retry-lock-warning.patch 0008-skip-screensaver-without-ttfx-and-draw-default-text.patch" \
   "runtime patch inventory"
 # Every maintained patch must carry a documented reason and removal condition.
 readme_text=$(cat "$readme")
