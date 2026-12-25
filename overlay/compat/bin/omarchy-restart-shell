@@ -18,13 +18,14 @@ usage() {
 사용법: omarchy-restart-shell
 
 세션이 잠겨 있지 않을 때만 실행 중 셸을 정상 종료시키고 업스트림
-omarchy-launch-shell 로 다시 띄운다. 락 상태를 알 수 없으면(기동 중·무응답
-포함) 거부한다.
+omarchy-launch-shell 로 다시 띄운다. 락 상태를 알 수 없으면(기동 중 포함)
+거부한다. 셸이 무응답이면 컴포지터가 안 잠김이라고 확답할 때만 진행하고,
+종료 요청에도 답하지 않으면 강제 종료한다.
 
 환경:
   COO_OMARCHY_PATH   업스트림 루트 override (기본: /usr/share/cachy-omarchy/upstream)
   COO_IPC_TIMEOUT    락 조회 IPC 타임아웃 (기본 2s)
-  COO_EXIT_WAIT      이전 셸 종료 대기 초 (기본 30)
+  COO_EXIT_WAIT      이전 셸 종료 대기 초 (기본 30, 지나면 강제 종료)
   COO_READY_WAIT     새 셸 ping 응답 대기 초 (기본 60)
 USAGE
 }
@@ -60,6 +61,14 @@ cmd_restart() {
   else
     case $lock_err in
       *"is not running"*|*"Target not found."*) ;;
+      *"is not responding"*)
+        # 멈춘 셸은 답하지 못한다. 컴포지터가 잠김이 아니라고 확답할 때(exit 1)만
+        # 진행한다 — 잠김(0)·판정 불가(2)·헬퍼 부재는 거부한다.
+        local locked_status=0
+        PATH="$PATH:$OMARCHY_PATH/bin" omarchy-hyprland-session-locked 2>/dev/null \
+          || locked_status=$?
+        (( locked_status == 1 )) \
+          || fail "Refusing to restart the shell: lock state unknown ($lock_err)." ;;
       *) fail "Refusing to restart the shell: lock state unknown (${lock_err:-omarchy-shell exited $lock_status})." ;;
     esac
   fi
@@ -85,6 +94,26 @@ cmd_restart() {
   # 넘게 걸리므로(업스트림 4.0.5 가 같은 이유로 30초로 늘렸다) 클라이언트가 끝까지
   # 기다리게 한다.
   local n=0 deadline
+  # 가림막: 재시작 동안 화면의 정지 화상을 덮어 둔다(shell/restart-cover.qml, 업스트림
+  # 4.6). 잠겨 있지 않음을 확인한 뒤에만 온다. 소켓에 한 줄을 쓰면 걷히고, 쓰지
+  # 못해도 4초 뒤 스스로 사라진다.
+  local cover_pid="" cover_socket=""
+  if [[ -n ${WAYLAND_DISPLAY:-} && -d ${XDG_RUNTIME_DIR:-} && -f $OMARCHY_PATH/shell/restart-cover.qml ]] \
+    && command -v socat >/dev/null 2>&1; then
+    cover_socket="$XDG_RUNTIME_DIR/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/restart-cover.sock"
+    rm -f "$cover_socket"
+    QT_QPA_PLATFORM=wayland \
+      QS_DISABLE_FILE_WATCHER=1 QS_NO_RELOAD_POPUP=1 QS_DISABLE_CRASH_HANDLER=1 \
+      quickshell -n -p "$OMARCHY_PATH/shell/restart-cover.qml" >/dev/null 2>&1 &
+    cover_pid=$!
+    COVER_SOCKET=$cover_socket
+    trap 'echo reveal | socat - "UNIX-CONNECT:$COVER_SOCKET" 2>/dev/null' EXIT
+    deadline=$((SECONDS + 2))
+    while (( SECONDS < deadline )) && kill -0 "$cover_pid" 2>/dev/null && [[ ! -S $cover_socket ]]; do
+      sleep 0.05
+    done
+  fi
+
   while (( n < 10 )) && timeout 30 quickshell kill -p "$OMARCHY_PATH/shell" --any-display >/dev/null 2>&1; do
     n=$((n + 1))
   done
@@ -93,11 +122,29 @@ cmd_restart() {
   # 엔진 정리 중). 이때 새로 띄우면 "already running" 으로 exit 0 하고 감독자가
   # 그것을 의도된 정지로 읽어 셸이 영영 안 뜬다. 끝내 안 사라지면 옛 인스턴스가
   # ping 에 답해 거짓 성공이 되므로 여기서 실패한다.
+  # 가림막(.../shell/restart-cover.qml)은 셸로 세지 않는다.
+  local shell_pattern="quickshell -n -p $OMARCHY_PATH/shell( |\$)"
   deadline=$((SECONDS + ${COO_EXIT_WAIT:-30}))
-  while (( SECONDS < deadline )) && pgrep -f "quickshell -n -p $OMARCHY_PATH/shell" >/dev/null 2>&1; do
+  while (( SECONDS < deadline )) && pgrep -f "$shell_pattern" >/dev/null 2>&1; do
     sleep 0.1
   done
-  pgrep -f "quickshell -n -p $OMARCHY_PATH/shell" >/dev/null 2>&1 \
+
+  # 멈춘 셸은 종료 요청에 답하지 않고, 새 셸은 그 옆에서 뜨기를 거부한다. 감독자를
+  # 먼저 세워야 죽인 것을 되살리지 않는다(업스트림 4.6).
+  local pid parent
+  for pid in $(pgrep -f "$shell_pattern" 2>/dev/null); do
+    (( pid > 1 )) || continue
+    parent=$(awk '/^PPid:/ { print $2 }' "/proc/$pid/status" 2>/dev/null)
+    if [[ -n $parent && $(tr '\0' ' ' 2>/dev/null <"/proc/$parent/cmdline") == *"/omarchy-launch-shell "* ]]; then
+      kill -TERM "$parent" 2>/dev/null
+    fi
+    kill -KILL "$pid" 2>/dev/null
+  done
+  deadline=$((SECONDS + 5))
+  while (( SECONDS < deadline )) && pgrep -f "$shell_pattern" >/dev/null 2>&1; do
+    sleep 0.1
+  done
+  pgrep -f "$shell_pattern" >/dev/null 2>&1 \
     && fail "이전 셸이 종료되지 않았다 — 새로 띄우지 않는다."
 
   hypr_err=$(hyprctl dispatch 'hl.dsp.exec_cmd("omarchy-launch-shell")' 2>&1 >/dev/null) \
@@ -108,6 +155,14 @@ cmd_restart() {
   deadline=$((SECONDS + ${COO_READY_WAIT:-60}))
   while (( SECONDS < deadline )); do
     if OMARCHY_SHELL_IPC_TIMEOUT=0.5s omarchy-shell shell ping >/dev/null 2>&1; then
+      # 셸은 바와 배경이 화면에 오르기 전에 답한다. 그때까지 가림막을 잡아 둔다.
+      if [[ -n $cover_pid ]]; then
+        deadline=$((SECONDS + 3))
+        while (( SECONDS < deadline )) && kill -0 "$cover_pid" 2>/dev/null &&
+          [[ $(OMARCHY_SHELL_IPC_TIMEOUT=0.5s omarchy-shell shell desktopReady 2>/dev/null) != "true" ]]; do
+          sleep 0.05
+        done
+      fi
       return 0
     fi
     sleep 0.1

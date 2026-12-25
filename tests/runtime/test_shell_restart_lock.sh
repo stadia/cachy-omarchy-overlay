@@ -20,6 +20,7 @@ stub="$fake/stub"
 calls="$fake/calls.log"
 mkdir -p "$fake/upstream/shell" "$stub"
 : > "$fake/upstream/shell/shell.qml"
+: > "$fake/upstream/shell/restart-cover.qml"
 : > "$calls"
 
 # 가짜 omarchy-shell: "lock status" 에는 $STUB_LOCK_JSON(stdout)·$STUB_LOCK_ERR
@@ -57,10 +58,11 @@ cat > "$stub/pgrep" <<'STUB'
 [[ ${STUB_PGREP_ALIVE:-0} == 1 ]]
 STUB
 chmod +x "$stub"/*
+cp "$stub/omarchy-shell" "$fake/omarchy-shell.ok"
 
 run_restart() {
   : > "$calls"; rm -f "$calls.killed"
-  PATH="$stub:$PATH" \
+  WAYLAND_DISPLAY="${STUB_WAYLAND:-}" PATH="$stub:$PATH" \
     COO_OMARCHY_PATH="$fake/upstream" \
     COO_CALL_LOG="$calls" \
     COO_EXIT_WAIT=1 COO_READY_WAIT=1 \
@@ -154,6 +156,80 @@ STUB
 out=$(run_restart "" 0 2>&1); code=$?
 assert_eq "$code" "1" "ping 무응답 → exit 1"
 assert_contains "$out" "did not become ready" "준비되지 않았다고 말한다"
+
+cp "$fake/omarchy-shell.ok" "$stub/omarchy-shell"
+# 멈춘 셸은 lock status 에 답하지 못한다. 컴포지터가 "안 잠김"(exit 1)이라고
+# 확답할 때만 진행한다. 0=잠김, 2=판정 불가, 127=헬퍼 없음은 전부 거부한다.
+cat > "$stub/omarchy-hyprland-session-locked" <<'STUB'
+#!/usr/bin/env bash
+exit "${STUB_SESSION_LOCKED:-2}"
+STUB
+chmod +x "$stub/omarchy-hyprland-session-locked"
+for c in 0 2 127; do
+  STUB_SESSION_LOCKED=$c refuses "무응답 + 컴포지터 판정 $c" '' 1 'omarchy-shell is not responding'
+done
+export STUB_SESSION_LOCKED=1
+refuses "기동 중은 컴포지터가 안 잠김이어도 거부" '' 1 'omarchy-shell is not ready'
+# 컴포지터 확답은 무응답에만 쓴다. 뒤의 ping 은 이 스텁이 ok 를 돌려준다.
+proceeds "무응답 + 컴포지터 안 잠김" '' 1 'omarchy-shell is not responding'
+unset STUB_SESSION_LOCKED
+
+# 종료 요청에 답하지 않는 셸은 감독자를 먼저 세우고 SIGKILL 한다.
+launcher="$fake/omarchy-launch-shell"
+cat > "$launcher" <<'STUB'
+#!/usr/bin/env bash
+sleep 60 &
+echo $! > "$1"
+wait
+sleep 60
+STUB
+chmod +x "$launcher"
+( "$launcher" "$fake/shell.pid" >/dev/null 2>&1 & echo $! > "$fake/launcher.pid" )
+for _ in {1..50}; do [[ -s $fake/shell.pid ]] && break; sleep 0.1; done
+frozen=$(<"$fake/shell.pid") supervisor=$(<"$fake/launcher.pid")
+cat > "$stub/pgrep" <<'STUB'
+#!/usr/bin/env bash
+printf 'pgrep %s\n' "$*" >> "$COO_CALL_LOG"
+[[ -n ${STUB_FROZEN_PID:-} ]] && kill -0 "$STUB_FROZEN_PID" 2>/dev/null && { echo "$STUB_FROZEN_PID"; exit 0; }
+[[ ${STUB_PGREP_ALIVE:-0} == 1 ]]
+STUB
+out=$(STUB_FROZEN_PID=$frozen run_restart "$unlocked" 0 2>&1); code=$?
+assert_eq "$code" "0" "멈춘 셸 → 강제 종료 후 재기동"
+kill -0 "$frozen" 2>/dev/null && a=1 || a=0
+assert_eq "$a" "0" "멈춘 셸이 죽었다"
+kill -0 "$supervisor" 2>/dev/null && a=1 || a=0
+assert_eq "$a" "0" "감독자도 멈췄다"
+launched && l=1 || l=0
+assert_eq "$l" "1" "강제 종료 뒤 재기동 요청"
+kill "$frozen" "$supervisor" 2>/dev/null
+# 가림막(.../shell/restart-cover.qml)이 셸로 세어지면 안 된다.
+pattern=$(grep '^pgrep' "$calls" | head -1); pattern=${pattern#pgrep -f }
+printf 'quickshell -n -p %s\n' "$fake/upstream/shell" | grep -qE "$pattern" && a=1 || a=0
+assert_eq "$a" "1" "pgrep 패턴이 셸에 맞는다"
+printf 'quickshell -n -p %s\n' "$fake/upstream/shell/restart-cover.qml" | grep -qE "$pattern" && a=1 || a=0
+assert_eq "$a" "0" "pgrep 패턴이 가림막에는 맞지 않는다"
+
+# 가림막: 셸을 죽이기 전에 띄우고, 끝나면 소켓에 reveal 을 쓴다.
+cat > "$stub/quickshell" <<'STUB'
+#!/usr/bin/env bash
+printf 'quickshell %s\n' "$*" >> "$COO_CALL_LOG"
+[[ $1 == kill ]] || exit 0
+[[ -e $COO_CALL_LOG.killed ]] && exit 1
+: > "$COO_CALL_LOG.killed"
+STUB
+cat > "$stub/socat" <<'STUB'
+#!/usr/bin/env bash
+printf 'socat %s %s\n' "$(cat)" "$*" >> "$COO_CALL_LOG"
+STUB
+chmod +x "$stub/socat"
+STUB_WAYLAND=wayland-test XDG_RUNTIME_DIR="$fake" HYPRLAND_INSTANCE_SIGNATURE=sig run_restart "$unlocked" 0 >/dev/null 2>&1
+cover_line=$(grep -n 'restart-cover.qml' "$calls" | grep quickshell | head -1 | cut -d: -f1)
+kill_line=$(grep -n '^quickshell kill' "$calls" | head -1 | cut -d: -f1)
+assert_eq "$(( ${cover_line:-999} < ${kill_line:-0} ? 1 : 0 ))" "1" "가림막이 종료보다 먼저 뜬다"
+assert_contains "$(grep '^socat' "$calls")" "socat reveal - UNIX-CONNECT:$fake/hypr/sig/restart-cover.sock" "끝나면 가림막을 걷는다"
+run_restart "$unlocked" 0 >/dev/null 2>&1
+grep -q 'restart-cover' "$calls" && a=1 || a=0
+assert_eq "$a" "0" "화면이 없으면 가림막을 띄우지 않는다"
 
 out=$("$W" --help 2>&1); code=$?
 assert_eq "$code" "0" "--help → exit 0"
