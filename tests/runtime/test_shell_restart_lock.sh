@@ -190,14 +190,16 @@ frozen=$(<"$fake/shell.pid") supervisor=$(<"$fake/launcher.pid")
 cat > "$stub/pgrep" <<'STUB'
 #!/usr/bin/env bash
 printf 'pgrep %s\n' "$*" >> "$COO_CALL_LOG"
-[[ -n ${STUB_FROZEN_PID:-} ]] && kill -0 "$STUB_FROZEN_PID" 2>/dev/null && { echo "$STUB_FROZEN_PID"; exit 0; }
+# 진짜 pgrep -f 는 좀비(cmdline 이 빔)를 찾지 않는다. CI 컨테이너의 PID 1 은 고아를
+# 거두지 않아 kill -0 은 죽은 프로세스에도 성공한다.
+[[ -n ${STUB_FROZEN_PID:-} ]] && grep -q . "/proc/$STUB_FROZEN_PID/cmdline" 2>/dev/null && { echo "$STUB_FROZEN_PID"; exit 0; }
 [[ ${STUB_PGREP_ALIVE:-0} == 1 ]]
 STUB
 out=$(STUB_FROZEN_PID=$frozen run_restart "$unlocked" 0 2>&1); code=$?
 assert_eq "$code" "0" "멈춘 셸 → 강제 종료 후 재기동"
-kill -0 "$frozen" 2>/dev/null && a=1 || a=0
+grep -q . "/proc/$frozen/cmdline" 2>/dev/null && a=1 || a=0
 assert_eq "$a" "0" "멈춘 셸이 죽었다"
-kill -0 "$supervisor" 2>/dev/null && a=1 || a=0
+grep -q . "/proc/$supervisor/cmdline" 2>/dev/null && a=1 || a=0
 assert_eq "$a" "0" "감독자도 멈췄다"
 launched && l=1 || l=0
 assert_eq "$l" "1" "강제 종료 뒤 재기동 요청"
