@@ -15,15 +15,16 @@ SUPER + K      →  Omarchy 스타일 키바인딩 뷰어
 
 ## 구성 요소
 
-두 개의 Arch 패키지를 만든다.
+세 개의 Arch 패키지를 만든다.
 
 | 패키지 | 버전 | 역할 |
 |---|---|---|
-| `cachy-omarchy-shell` | 4.5.0-7 | 핀된 Omarchy Quattro 셸 런타임 (Quickshell 트리, `omarchy-settings` 제외) |
+| `cachy-omarchy-shell` | 4.6.2-3 | 핀된 Omarchy Quattro 셸 런타임 (Quickshell 트리, `omarchy-settings` 제외) |
 | `cachy-omarchy-overlay` | 1.0.2-11 | CachyOS 통합 계층 (래퍼 명령, Hyprland 바인딩, 기본값) |
+| `cachy-omarchy-screensaver` | 1.3.1-2 | 업스트림의 네이티브 `omarchy-screensaver`. CACHYOS 문구를 넣어 소스에서 빌드한다 |
 
-업스트림 핀은 `upstream.lock`이 관리한다 (현재 `basecamp/omarchy @ v4.5.0`,
-`ac2690c`).
+업스트림 핀은 `upstream.lock`이 관리한다 (현재 `basecamp/omarchy @ v4.6.2`,
+`ce72105`).
 
 오버레이의 설정·진단 명령 3개 (`/usr/bin`):
 
@@ -40,7 +41,7 @@ SUPER + K      →  Omarchy 스타일 키바인딩 뷰어
 
 ## 세션 요구사항
 
-로그인할 때 **Hyprland (uwsm-managed)** 를 선택해야 한다. 두 패키지는 공식
+로그인할 때 **Hyprland (uwsm-managed)** 를 선택해야 한다. 셸·오버레이 패키지는 공식
 `omarchy` 패키지와 같은 `/usr/bin/omarchy-*` 이름을 소유하므로 서로 충돌한다.
 
 ## 테마
@@ -111,7 +112,7 @@ helper 와 런타임 의존성(`jq`, `wl-clipboard`, `wtype`, `wireplumber`,
 
 ## 세션 생명주기
 
-idle → screensaver → lock → wake 체인이 패키징돼 있다: idle 타이머가 터미널
+idle → screensaver → lock → wake 체인이 패키징돼 있다: idle 타이머가
 스크린세이버를 띄우고, 뒤이은 타이머가 화면을 잠그면서 스크린세이버를 닫는다.
 잠긴 동안 화면과 키보드 백라이트를 끄고(`off`), 깨어날 때 복원한다(`restore`). 이
 제품에는 노트북 뚜껑 트리거가 없다 — 업스트림 뚜껑 스위치 바인딩
@@ -123,12 +124,10 @@ idle → screensaver → lock → wake 체인이 패키징돼 있다: idle 타�
 `up`/`down`/`cycle`은 이 오버레이가 스테이징하지 않는 업스트림 미디어 키
 (XF86Kbd*) 바인딩 전용이다.
 
-선택: idle 스크린세이버에는 `ttfx`(AUR)가 필요하고,
-기본 터미널이 Alacritty·Foot·Ghostty·Kitty 중 하나여야 한다. 없으면
-스크린세이버만 뜨지 않으며 잠금은 동작한다. `ttfx` 가 없으면
-`bin/install-packages` 가 `paru` 로 설치한다. 화면에는
-`~/.config/omarchy/branding/screensaver.txt` 의 글자를 그리고, 이 파일이 없거나 그릴 수 없으면 CACHYOS 를 그린다. 다중 모니터 배치에 쓰는
-`socat`은 이미 패키지 필수 의존성이다. 이 체인이 쓰는 clamshell/toggle seam 은
+스크린세이버는 별도 패키지 `cachy-omarchy-screensaver` 이고 셸 패키지가 이에
+의존한다. 터미널도 `ttfx` 도 필요 없다. 화면에는
+`~/.config/omarchy/branding/screensaver.txt` 의 글자를 그리고, 이 파일이 없으면 CACHYOS 를
+그린다. 설치돼 있는 `ttfx` 는 더 이상 쓰지 않는다. 이 체인이 쓰는 clamshell/toggle seam 은
 `hyprland.lua` 설정에서만 동작한다(`docs/RUNTIME_STARTUP.md` 참고).
 
 ### 절전 전 잠금
@@ -182,7 +181,8 @@ cp "$f" "$f.bak" && jq '
 ## 빌드와 설치
 
 빌드는 핀된 업스트림 소스를 `build/omarchy` 에서 읽는다. 새로 클론했다면 한 번
-준비한다:
+준비한다: 스크린세이버 빌드에는 `rust`(cargo)와
+`pkgconf` 도 필요하며, crate 는 빌드 중에 내려받는다.
 
 ```bash
 source upstream.lock
@@ -193,9 +193,9 @@ git -C build/omarchy checkout --detach "$OMARCHY_COMMIT"
 그다음 빌드·테스트·설치·설정을 진행한다:
 
 ```bash
-bin/build-packages           # 두 패키지 빌드 + 감사, 결과는 build/ 에
+bin/build-packages           # 세 패키지 빌드 + 감사, 결과는 build/ 에
 bin/test-packages            # build/ 아티팩트 대상 전체 스위트
-bin/install-packages --install   # build/ 의 현재 두 파일을 sudo pacman -U, 이어서 paru 로 ttfx
+bin/install-packages --install   # build/ 의 현재 세 파일을 sudo pacman -U
 cachy-omarchy-init           # 최초 1회: 바인딩 + 사용자 상태 생성
 ```
 
@@ -228,8 +228,8 @@ bin/rollback                 # 패키지마다 build/ 의 더 낮은 최신 아�
 
 rollback 대상은 `build/` 에 있는 바로 아래 버전이며, 한 번도 설치한 적 없는
 빌드일 수 있다. 다시 실행하면 한 단계씩 더 내려간다. 원치 않는 버전은 `build/`
-에서 그 아티팩트를 지워 후보에서 뺀다. 두 패키지 중 하나라도 설치돼 있지 않으면
-rollback 전체가 실패한다. 끝난 뒤에는 `omarchy-restart-shell` 로 셸을
+에서 그 아티팩트를 지워 후보에서 뺀다. 셸이나 overlay 패키지가 설치돼 있지 않으면
+rollback 전체가 실패한다. 스크린세이버는 설치돼 있을 때만 되돌린다. 끝난 뒤에는 `omarchy-restart-shell` 로 셸을
 다시 시작한다. `omarchy-launch-shell` 채택(셸 4.0.4-6) 이전 버전으로 되돌렸다면
 `cachy-omarchy-bindings --force` 를 다시 실행해 bindings 사본을 옛 패키지에 맞춘다.
 
@@ -263,6 +263,9 @@ rollback 전체가 실패한다. 끝난 뒤에는 `omarchy-restart-shell` 로 �
 fallback 은 제공하지 않는다. 없으면 `cachy-omarchy-doctor` 가 경고한다. OCR·QR·화면 녹화는 이것을 쓰지 않는다.
 메뉴에는 로케일이 이미 생성된 언어만 나온다. 로케일을 생성하는 헬퍼는
 스테이징하지 않으므로 다른 로케일은 직접 생성한다(`/etc/locale.gen`, `locale-gen`).
+지역 형식 선택기도 스테이징하지 않아 `Setup > Region > Formats` 는 눌러도 아무 일도 하지 않는다.
+업스트림 기본 dock 은 `folio`·`omacalc`·`omawrite`·`cliamp`·Game Vibes·코딩 에이전트도 고정하는데, 이 패키지에는
+들어 있지 않다. 설치되지 않은 앱은 dock 에 나오지 않는다.
 셸이 화면을 잠근 채 죽으면 새로 뜬 셸이 잠금을 이어받아 잠금 화면을 다시 띄운다
 (`docs/RUNTIME_STARTUP.md` §26). 현재 핀은 자동 테스트 근거만 있고 전체 라이브 Wayland
 인수 검증은 아직이다(`UPSTREAM.md` 참고). 릴리스 이력은 git 태그

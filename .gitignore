@@ -6,6 +6,7 @@ vendor/omarchy/
 /packages/*/pkg/
 /packages/*/src/
 /packages/*/*.pkg.tar.*
+/packages/*/*.tar.gz
 /build/*.pkg.tar.*
 packages/cachy-omarchy-shell/omarchy/
 docs/superpowers/

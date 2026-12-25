@@ -18,7 +18,7 @@ case ${1:-} in
 esac
 
 coo_current_artifacts "$repo_root" || exit 1
-for name in "$COO_SHELL_ARTIFACT" "$COO_OVERLAY_ARTIFACT"; do
+for name in "$COO_SHELL_ARTIFACT" "$COO_OVERLAY_ARTIFACT" "$COO_SCREENSAVER_ARTIFACT"; do
   [[ -f $build_dir/$name ]] || { coo_fail "build artifact missing: $name (run bin/build-packages)"; exit 1; }
 done
 [[ -x $test_runner ]] || { coo_fail "test runner is not executable: $test_runner"; exit 1; }

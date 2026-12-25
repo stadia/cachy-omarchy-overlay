@@ -3,13 +3,15 @@
 # PKGBUILDs. Source only.
 
 # coo_current_artifacts <repo_root>
-# Sets COO_SHELL_ARTIFACT and COO_OVERLAY_ARTIFACT (file names, no directory)
+# Sets COO_SHELL_ARTIFACT, COO_OVERLAY_ARTIFACT and COO_SCREENSAVER_ARTIFACT
+# (file names, no directory)
 # and the lock's OMARCHY_* variables.
 coo_current_artifacts() {
-  local root=$1 shell_ver shell_pkg overlay_pkg shell_rel overlay_ver overlay_rel
+  local root=$1 shell_ver shell_pkg overlay_pkg shell_rel overlay_ver overlay_rel ss_pkg ss_ver ss_rel
   shell_pkg=$root/packages/cachy-omarchy-shell/PKGBUILD
   overlay_pkg=$root/packages/cachy-omarchy-overlay/PKGBUILD
-  if [[ ! -f $root/upstream.lock || ! -f $shell_pkg || ! -f $overlay_pkg ]]; then
+  ss_pkg=$root/packages/cachy-omarchy-screensaver/PKGBUILD
+  if [[ ! -f $root/upstream.lock || ! -f $shell_pkg || ! -f $overlay_pkg || ! -f $ss_pkg ]]; then
     printf 'error: repository package metadata is incomplete\n' >&2
     return 1
   fi
@@ -26,6 +28,12 @@ coo_current_artifacts() {
     printf 'error: invalid PKGBUILD version metadata\n' >&2
     return 1
   fi
+  ss_ver=$(grep -m1 '^pkgver=' "$ss_pkg" | cut -d= -f2- | tr -d "'\"")
+  ss_rel=$(grep -m1 '^pkgrel=' "$ss_pkg" | cut -d= -f2- | tr -d "'\"")
+  if [[ ! $ss_ver =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || ! $ss_rel =~ ^[0-9]+$ ]]; then
+    printf 'error: invalid PKGBUILD version metadata\n' >&2
+    return 1
+  fi
   shell_ver=$(grep -m1 '^pkgver=' "$shell_pkg" | cut -d= -f2- | tr -d "'\"")
   if [[ $shell_ver != "$OMARCHY_VERSION" ]]; then
     printf 'error: shell PKGBUILD pkgver %s does not match upstream.lock OMARCHY_VERSION %s\n' "$shell_ver" "$OMARCHY_VERSION" >&2
@@ -33,4 +41,5 @@ coo_current_artifacts() {
   fi
   COO_SHELL_ARTIFACT=cachy-omarchy-shell-$OMARCHY_VERSION-$shell_rel-any.pkg.tar.zst
   COO_OVERLAY_ARTIFACT=cachy-omarchy-overlay-$overlay_ver-$overlay_rel-any.pkg.tar.zst
+  COO_SCREENSAVER_ARTIFACT=cachy-omarchy-screensaver-$ss_ver-$ss_rel-x86_64.pkg.tar.zst
 }

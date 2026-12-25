@@ -59,7 +59,8 @@ assert_contains "$out" 'hello world' "capture text: 본문 포함"
 # --- capture.sh: sensitive selection 은 저장하지 않는다 (D3) ---
 reset_log
 out=$(printf 'secret' | CLIPBOARD_STATE=sensitive PATH="$fake:$PATH" bash "$capture" text)
-assert_eq "$out" "" "capture sensitive: 출력 없음"
+# 4.6: the watcher is told the selection was sensitive, without its content.
+assert_eq "$out" '{"type":"sensitive"}' "capture sensitive: 내용 없는 표지만"
 n=$(find "$state_dir/clipboard-images" -type f 2>/dev/null | wc -l)
 assert_eq "$n" "0" "capture sensitive: image 파일 없음"
 

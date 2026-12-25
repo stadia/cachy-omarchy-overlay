@@ -1,0 +1,44 @@
+# Maintainer: Cachy Omarchy Overlay
+# Omarchy 4.6 moved the screensaver out of its tree into a program of its own,
+# which is in neither the Arch repositories nor the AUR. This follows the recipe
+# in omacom/omarchy-pkgs with two changes: the bundled text, and a patch that
+# draws it for a ~/.config/omarchy/branding/screensaver.txt holding only
+# whitespace too (upstream exits 1 there and only covers a missing or empty one).
+pkgname=cachy-omarchy-screensaver
+_upstream=omarchy-screensaver
+pkgver=1.3.1
+pkgrel=2
+pkgdesc='Omarchy native Wayland screensaver, packaged for CachyOS'
+arch=('x86_64')
+url='https://github.com/omacom/omarchy-screensaver'
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'libxkbcommon' 'fontconfig')
+makedepends=('cargo' 'pkgconf')
+provides=("$_upstream")
+conflicts=("$_upstream")
+options=('!debug')
+source=("$_upstream-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        '0001-draw-bundled-text-for-blank-branding.patch')
+sha256sums=('7bd9b75abc4fea072f63dec3a8fc339eee282bd1aca148a27a979766b657ff61'
+            '797111028d16efdf6f739bd2584dc2219306da37a16b4802ad5f29f4a9840328')
+
+prepare() {
+  cd "$_upstream-$pkgver"
+  patch -Np1 -i "$srcdir/0001-draw-bundled-text-for-blank-branding.patch"
+  # The program embeds this file, so replacing it needs no source patch.
+  install -m644 "$startdir/../../overlay/defaults/screensaver.txt" assets/screensaver.txt
+  cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
+}
+
+build() {
+  cd "$_upstream-$pkgver"
+  CARGO_TARGET_DIR=target cargo build --frozen --release
+}
+
+package() {
+  cd "$_upstream-$pkgver"
+  # The path omarchy-launch-screensaver and the shell's idle service use.
+  install -Dm755 target/release/omarchy-launch-screensaver \
+    "$pkgdir/usr/lib/$_upstream/$_upstream"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

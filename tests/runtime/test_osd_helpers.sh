@@ -85,9 +85,10 @@ assert_eq "$x" "0" "osd: shell 실패 시 non-zero"
 : >"$log"
 run "$bin_src/omarchy-audio-output-volume" raise; code=$?
 assert_eq "$code" "0" "volume raise: exit 0"
-grep -q '^pactl set-sink-volume alsa_output.fake 55%' "$log" && x=0 || x=1
+# 4.6: 채널 비율을 지키려고 채널별 raw 값(55% = 36044/65536)을 쓴다.
+grep -q '^pactl set-sink-volume alsa_output.fake 36044$' "$log" && x=0 || x=1
 assert_eq "$x" "0" "volume raise: pactl set-sink-volume 55%"
-grep -q '^osd -i volume-high -p 50' "$log" && x=0 || x=1
+grep -q '^osd -i volume-high -p 55' "$log" && x=0 || x=1
 assert_eq "$x" "0" "volume raise: omarchy-osd 호출"
 
 # --- audio-output-volume mute-toggle: debounce 파일은 runtime dir 에 ---

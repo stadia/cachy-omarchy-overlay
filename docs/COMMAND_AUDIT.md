@@ -27,7 +27,7 @@
 | command | called from | purpose | class | action |
 | --- | --- | --- | --- | --- |
 | `uwsm-app -- gtk-launch` | `AppLibrary.qml` | 앱 실행 | SAFE | package — uwsm 패키지(`cachy-omarchy-shell` hard depends)의 실제 바이너리. compat shim 삭제됨 |
-| `omarchy-remove-launcher-entry` | `AppLibrary.remove` | 숨김 항목 | OPTIONAL / ADAPTED | copy into compat if hide-from-menu를 살릴 때 |
+| `omarchy-remove-launcher-entry` | `AppLibrary.remove` | 앱 목록에서 고른 앱을 지운다. 패키지가 소유한 앱이면 터미널에서 `sudo pacman -Rns` | DISABLED | 올리지 않는다 — 패키지 삭제 경계(`closure-exceptions.tsv`). 앱 목록의 삭제는 실패한다 |
 | 메뉴 `action` 문자열 전반 | `omarchy-menu.jsonc` | 테마/락/캡처/네트워크/업데이트 등 | 혼재 | 0.8.0 감사 실측이 "전체 OS 가정" 분류를 뒤집어 캡처·토글·파워프로파일·기본앱·웹앱·DNS·폰트·재시작·테마 설치 등 self-contained 명령을 verbatim 스테이징했다(스테이징 전수·메뉴 전수 표 참조). 남은 DISABLED 는 아래 대표 목록 |
 
 대표 `DISABLED` (전체 OS 가정 — 감사 실측 후에도 verbatim 불가):
@@ -112,7 +112,7 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 
 | command | plugin | class | action |
 | --- | --- | --- | --- |
-| `omarchy-launch-screensaver` | idle | SAFE | package (0.11.0). 짝 헬퍼 `omarchy-screensaver` 와 함께 스테이징 — 하나만 올리면 창이 뜨고 본체가 127 로 즉시 죽는다. `tests/data/closure-exceptions.tsv` 예외 행 회수 |
+| `omarchy-launch-screensaver` | idle | SAFE | package (4.6.2). 본체는 `cachy-omarchy-screensaver` 패키지다 |
 | `omarchy-system-lock` | idle | SAFE | package — 메뉴와 같은 잠금 경로. `omarchy-apply-lock`의 PAM 설정이 전제 |
 | `omarchy-system-wake` | idle / lock | SAFE | package (0.11.0). idle 플러그인 종료 경로와 lock 플러그인의 `runWake()` 양쪽이 부른다. 자체 체인(brightness-display/brightness-keyboard/hyprland-monitor-clamshell) 전부 staged |
 | `omarchy-hyprland-session-locked` | lock | SAFE | package (4.5.0-7). 컴포지터가 세션 잠금을 쥐고 있는지 본다. 아래 헬퍼만 부른다 |
@@ -204,6 +204,7 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 <!-- STAGED_AUDIT_BEGIN -->
 | command | class | action | 왜 올렸나 |
 | --- | --- | --- | --- |
+| `omarchy-agent-logo` | SAFE | package | 4.6.2 verbatim stage. 에이전트 패널의 로고 경로 |
 | `omarchy-agent-usage-claude` | SAFE | package | agents 패널 수집기. 해당 CLI 부재 시 조용히 빈다 |
 | `omarchy-agent-usage-codex` | SAFE | package | agents 패널 수집기. 해당 CLI 부재 시 조용히 빈다 |
 | `omarchy-agent-usage-fireworks` | SAFE | package | agents 패널 수집기. 해당 CLI 부재 시 조용히 빈다 |
@@ -211,6 +212,7 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-apply-lock` | SAFE | package | 잠금 화면 PAM 서비스를 만든다 (`requires-sudo`). `omarchy-system-lock` 의 전제 — 없으면 lock IPC 가 `missing-pam` 으로 물러난다. `cachy-omarchy-init` 이 파일 부재 시에만 부른다 |
 | `omarchy-audio-input-mute` | SAFE | package | M10 OSD audio bridge. `brightness-keyboard-mute` 를 무조건 부른다 (D7) |
 | `omarchy-audio-input-set-default` | SAFE | package | 0.10.0. Audio 패널 입력 기본값. output-set-default 의 입력측 대칭. wpctl/pactl 로 default + 앱 스트림만 이동. 외부 omarchy 의존 0 |
+| `omarchy-audio-mv7plus` | SAFE | package | 4.6.2 verbatim stage. Shure MV7+ 마이크 DSP 패널 |
 | `omarchy-audio-output-set-default` | SAFE | package | audio-output-switch 전이. wpctl/pactl 로 default + 앱 스트림만 이동 |
 | `omarchy-audio-output-sink` | SAFE | package | 바 audio 위젯이 bare name 으로 부름 (M8 Tier A) |
 | `omarchy-audio-output-switch` | SAFE | package | 출력 순환. `audio-tuning fronted-sink` 로 튜닝 물리 싱크를 목록에서 뺀다 |
@@ -219,8 +221,10 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-audio-tuning` | SAFE | package | 노트북 스피커 튜닝. `on` 만 `~/.config/pipewire` + user unit 템플릿을 복사. 데이터는 `$OMARCHY_PATH/default/audio` |
 | `omarchy-bar` | SAFE | package | 메뉴 `style.bar` position/transparent. layer-shell 네임스페이스 `omarchy-bar` 와 동명·별개 |
 | `omarchy-bar-text-color` | SAFE | package | v0.12.0. `Bar.qml:834` 가 `requestedTransparent` 일 때만 부른다. 이미 스테이징된 `omarchy-cmd-present` 만 부르는 self-contained 스크립트. `magick`(ImageMagick, OPT) 부재 시 fallback() 으로 테마 전경색을 반환한다 |
+| `omarchy-battery-limit` | SAFE | package | 4.6.2 verbatim stage. 배터리 충전 한도 |
 | `omarchy-battery-low` | SAFE | package | v0.9. battery 플러그인(기본 활성)이 10% 이하에서 부른다. 체인은 omarchy-notification-send + omarchy-hook 뿐이라 verbatim |
 | `omarchy-battery-status` | SAFE | package | 0.10.0. Power 패널 구동 기계. Panel.qml:210 이 --shell 을 무조건 호출. 외부 omarchy 의존 0(upower + sysfs) |
+| `omarchy-bluetooth` | SAFE | package | 4.6.2 verbatim stage. 블루투스 패널 |
 | `omarchy-bluetooth-device` | SAFE | package | 0.10.0. 바 Bluetooth 위젯 pair/connect/disconnect/forget. `omarchy-bluetooth-power`(staged)만 호출. bluetoothctl(opt) |
 | `omarchy-bluetooth-power` | SAFE | package | 0.10.0. 바 Bluetooth 위젯 전원 제어. 외부 omarchy 의존 0(rfkill/bluetoothctl만). rfkill 소프트 블록으로 재부팅 후에도 상태 유지 |
 | `omarchy-brightness-display` | SAFE | package | 포커스 모니터 밝기. 내부 backlight / DDC / Apple 로 분기. 바 `omarchy-monitor-state` 가 부름 |
@@ -242,11 +246,15 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-clipboard-paste-text` | SAFE | package | M10 clipboard. 선택 시에만 `wl-copy`/`wtype` (D4) |
 | `omarchy-cmd-browser-handoff` | SAFE | package | 4.0.5. launch-browser/launch-webapp 가 부른다. 실행 중 크로미움 계열의 SingletonSocket 으로 URL 을 넘기고 실패하면 비정상 종료 → 호출자가 새로 띄운다. socat 부재도 같은 fallback. 새 omarchy-* 의존 0 |
 | `omarchy-cmd-default-browser` | SAFE | package | 4.0.5. launch-browser/launch-webapp/default-browser/remove-browser 가 부른다. mimeapps.list 를 읽어 기본 브라우저 desktop ID 출력, 없으면 xdg-settings/xdg-mime. 새 omarchy-* 의존 0 |
-| `omarchy-cmd-missing` | SAFE | package | 0.11.0. `command -v` 부재 가드(cmd-present 의 반대). 화면보호기 런처 첫 줄의 ttfx 가드가 부른다 — 없으면 127 로 끝나 bash `if` 가 거짓으로 읽고 가드를 통과해 버린다(fail-safe 붕괴) |
+| `omarchy-cmd-editor-mimetypes` | SAFE | package | 4.6.2 verbatim stage. 기본 편집기 MIME 연결 |
+| `omarchy-cmd-missing` | SAFE | package | 0.11.0. `command -v` 부재 가드(cmd-present 의 반대). 헬퍼들의 `if omarchy-cmd-missing X` 가드가 부른다 — 없으면 127 로 끝나 bash `if` 가 거짓으로 읽고 가드를 통과해 버린다(fail-safe 붕괴) |
 | `omarchy-cmd-present` | SAFE | package | `command -v` 루프뿐인 가드. 여러 helper 와 메뉴 `when` 이 부른다 |
+| `omarchy-cmd-terminal-cwd` | SAFE | package | 4.6.2 verbatim stage. 활성 터미널의 작업 디렉터리 |
 | `omarchy-default-browser` | SAFE | package | 0.8.0 기본 앱. xdg-settings default-web-browser. omarchy-* 의존 0 |
 | `omarchy-default-editor` | SAFE | package | 0.8.0 기본 앱. ~/.local/state/omarchy/defaults/editor 사용자 상태 |
 | `omarchy-default-terminal` | SAFE | package | 0.8.0 기본 앱. xdg-terminal-exec + ~/.config/xdg-terminals.list |
+| `omarchy-device-touchpad` | SAFE | package | 4.6.2 verbatim stage. 터치패드 켜기/끄기 |
+| `omarchy-device-touchscreen` | SAFE | package | 4.6.2 verbatim stage. 터치스크린 켜기/끄기 |
 | `omarchy-dns` | SAFE | package | 0.8.0. nmcli/systemctl/resolved DNS 설정. Omarchy 의존 0 |
 | `omarchy-dock` | SAFE | package | 4.5.0. dock 위치·자동 숨김·고정 앱. `omarchy-shell-config` 로 사용자 shell.json 만 고친다 |
 | `omarchy-font-current` | SAFE | package | 0.8.0. fc-match 단일 호출 |
@@ -261,18 +269,26 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-hw-laptop` | SAFE | package | 0.8.0 hw 가드. /proc/acpi + DMI sysfs. laptop-display/mirror 행 action 은 monitor-internal 스크립트(스테이징됨) |
 | `omarchy-hw-laptop-closed` | SAFE | package | 0.11.0. `/proc/acpi` 읽기뿐인 순수 프로브. 뚜껑 닫힘 판정 |
 | `omarchy-hw-match` | SAFE | package | DMI product name/family 부분 일치. audio-tuning match 가 부름 |
+| `omarchy-hw-match-device-tree` | SAFE | package | 4.6.2 verbatim stage. device tree 하드웨어 판별 |
+| `omarchy-hw-recover-internal-monitor` | SAFE | package | `omarchy-recover-internal-monitor.service` 가 세션 시작 전에 부른다. 외부 모니터가 없으면 `internal-monitor-disable.lua` 토글만 지운다 |
 | `omarchy-hw-touchpad` | SAFE | package | `hyprctl devices -j` + jq. 메뉴 `when` 과 toggle-input-device 가 부름 |
 | `omarchy-hw-touchscreen` | SAFE | package | `hyprctl devices -j` + jq. 메뉴 `when` 과 toggle-input-device 가 부름 |
 | `omarchy-hw-webcam` | SAFE | package | 0.8.0 hw 가드. capture-webcam-list 전이 1행 |
+| `omarchy-hyprland-animations-off` | SAFE | package | 4.6.2 verbatim stage. 애니메이션 꺼짐 판별 |
 | `omarchy-hyprland-corners` | SAFE | package | 4.5.0. 창 모서리 toggle 조각을 상태 디렉터리에 복사하고 Hyprland 를 다시 읽는다 |
 | `omarchy-hyprland-focus-app` | SAFE | package | M10 clipboard 전이 closure |
 | `omarchy-hyprland-monitor-clamshell` | SAFE | package | 0.11.0. 뚜껑 닫기(switch:off:Lid Switch). disable_internal() 이 toggles/hypr/*.lua 를 쓰고 hyprctl reload. v0.11 toggles seam 위에 선다 |
 | `omarchy-hyprland-monitor-external-active` | SAFE | package | 0.8.0 하이프랜드 토글 전이. hyprctl monitors -j 외부 활성 검사 |
 | `omarchy-hyprland-monitor-focused` | SAFE | package | brightness-display 가 포커스 모니터 이름을 얻을 때 부름 |
 | `omarchy-hyprland-monitor-focused-apple` | SAFE | package | brightness-display Apple 분기 가드 |
+| `omarchy-hyprland-monitor-identity` | SAFE | package | 4.6.2 verbatim stage. 모니터 식별 |
 | `omarchy-hyprland-monitor-internal` | SAFE | package | 0.8.0 하이프랜드 토글. 내부 모니터 on/off. hyprland-toggle + monitor-laptop/-external-active 전이 |
 | `omarchy-hyprland-monitor-internal-mirror` | SAFE | package | 0.8.0 하이프랜드 토글. 내부 미러. 동일 전이 체인 |
 | `omarchy-hyprland-monitor-laptop` | SAFE | package | 0.8.0 하이프랜드 토글 전이. hyprctl 로 내부 패널 이름 |
+| `omarchy-hyprland-monitor-layout` | SAFE | package | 4.6.2 verbatim stage. 모니터 배치 |
+| `omarchy-hyprland-monitor-persist` | SAFE | package | 4.6.2 verbatim stage. 모니터 설정 저장 |
+| `omarchy-hyprland-monitor-resolution` | SAFE | package | 4.6.2 verbatim stage. 모니터 해상도 |
+| `omarchy-hyprland-monitor-rotate` | SAFE | package | 4.6.2 verbatim stage. 모니터 회전 |
 | `omarchy-hyprland-monitor-scaling` | SAFE | package | 바 monitor 위젯 (M8 Tier A) |
 | `omarchy-hyprland-toggle` | SAFE | package | 0.8.0 하이프랜드 토글 디스패처. $OMARCHY_PATH/default/hypr/toggles/$FLAG.lua 복사. 순수 사용자 상태 |
 | `omarchy-hyprland-toggle-disabled` | SAFE | package | 0.8.0 하이프랜드 토글 전이. 토글 플래그 부재 검사 |
@@ -285,16 +301,28 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-hyprland-workspace-layout-default` | SAFE | package | 4.5.0. 기본 레이아웃 읽기/쓰기. 쓰기는 `~/.local/state/omarchy/workspace-layouts` 와 `omarchy-restart-hyprctl` |
 | `omarchy-hyprland-workspace-layout-toggle` | SAFE | package | 0.8.0 하이프랜드 토글. hyprctl keyword layout 폴백. 토글 helper 미사용이라 가장 깔끔 |
 | `omarchy-i18n` | SAFE | package | 4.5.0. 헬퍼 문구를 `default/i18n/<언어>/cli.json` 에서 읽는다. 외부 의존은 jq 뿐 |
+| `omarchy-icons-current` | SAFE | package | 4.6.2 verbatim stage. 현재 아이콘 세트 |
+| `omarchy-icons-extras` | SAFE | package | 4.6.2 verbatim stage. 사용자 git 아이콘 세트 목록 |
+| `omarchy-icons-install` | SAFE | package | 4.6.2 verbatim stage. git 아이콘 세트 설치 |
+| `omarchy-icons-list` | SAFE | package | 4.6.2 verbatim stage. 아이콘 세트 목록 |
+| `omarchy-icons-preview` | SAFE | package | 4.6.2 verbatim stage. 아이콘 세트 미리보기 |
+| `omarchy-icons-remove` | SAFE | package | 4.6.2 verbatim stage. 사용자 아이콘 세트 삭제 |
+| `omarchy-icons-set` | SAFE | package | 4.6.2 verbatim stage. 아이콘 세트 적용 |
+| `omarchy-icons-switcher` | SAFE | package | 4.6.2 verbatim stage. 아이콘 세트 선택기 |
+| `omarchy-icons-update` | SAFE | package | 4.6.2 verbatim stage. 사용자 아이콘 세트 갱신 |
 | `omarchy-language` | SAFE | package | 4.5.0. 메뉴 Setup > Language. 이미 생성된 로케일의 언어로만 바뀐다 — `omarchy-locale-generate` 는 미스테이징(closure-exceptions.tsv) |
 | `omarchy-launch-browser` | SAFE | package | M10 clipboard 전이 closure. xdg-utils + uwsm-app |
-| `omarchy-launch-config-editor` | SAFE | package | 0.8.0 런처. launch-editor(staged) 3행 래퍼 |
 | `omarchy-launch-discord-community` | SAFE | package | 0.8.0 런처. cmd-present discord 가드 후 launch-webapp 전이 |
 | `omarchy-launch-editor` | SAFE | package | M10 clipboard 전이 closure |
 | `omarchy-launch-floating-terminal-with-presentation` | SAFE | package | v0.12.0. 메뉴의 audio restart/passwordless sudo/custom DNS 명령을 gum 프레젠테이션으로 감싸는 런처. restart-gum/show-logo/show-done 과 logo.txt 를 기능 단위로 함께 올린다 |
-| `omarchy-launch-screensaver` | ADAPTED | package | 패치 0008(`ttfx` 가 없으면 띄우지 않는다). 0.11.0. 짝 헬퍼 `omarchy-screensaver` 와 함께 스테이징 — 하나만 올리면 창이 뜨고 본체가 127 로 즉시 죽는다. `tests/data/closure-exceptions.tsv` 예외 행 회수 |
+| `omarchy-launch-manual` | SAFE | package | 4.6.2 verbatim stage. 메뉴의 설명서 열기 |
+| `omarchy-launch-versions` | SAFE | package | 4.6.2 verbatim stage. 앱 목록이 고른 앱의 패키지 버전을 보여 준다. `pacman -Qo` 읽기 전용 |
+| `omarchy-launch-screensaver` | SAFE | package | 4.6.2. `cachy-omarchy-screensaver` 패키지의 `/usr/lib/omarchy-screensaver/omarchy-screensaver` 를 exec 한다 |
 | `omarchy-launch-shell` | SAFE | package | 업스트림 verbatim. 셸 감독자(최대 5회/분 재기동) — autostart 와 `omarchy-restart-shell` 이 부른다(#11) |
+| `omarchy-launch-terminal` | SAFE | package | 4.6.2 verbatim stage. 같은 작업 디렉터리에서 터미널 실행 |
 | `omarchy-launch-tui` | SAFE | package | M10 clipboard 전이 closure |
 | `omarchy-launch-webapp` | SAFE | package | 0.8.0 런처 keystone. .desktop Exec 추출 → uwsm-app --app=$url. omarchy-* 의존 0 |
+| `omarchy-locale-session` | SAFE | package | 4.6.2 verbatim stage. omarchy-language 가 source 하는 로케일 함수 |
 | `omarchy-menu` | SAFE | package | 0.8.0. 순수 IPC 래퍼 — omarchy-shell shell toggle/summon/hide/call 만 호출 |
 | `omarchy-menu-clipboard` | SAFE | package | M10 clipboard. `shell toggle omarchy.clipboard` 얇은 프런트 |
 | `omarchy-menu-emoji` | SAFE | package | M10 emojis. 선택 시 copy+type 1회, 취소 무부작용 |
@@ -308,6 +336,7 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-network-band` | SAFE | package | 바 network 위젯 (M8 Tier A) |
 | `omarchy-network-captive-portal` | SAFE | package | 4.5.0. 네트워크 패널의 로그인 창 열기. `omarchy-launch-webapp` 전이, tailscale 이 있으면 exit node 를 잠시 끈다 |
 | `omarchy-network-status` | SAFE | package | 바 network 위젯 (M8 Tier A). 메뉴 `when` 가드로도 쓰임 |
+| `omarchy-network-wifi` | SAFE | package | 4.6.2 verbatim stage. Wi-Fi 패널 |
 | `omarchy-network-wifi-connected` | SAFE | package | 4.5.0. 메뉴 Wi-Fi QR 행의 when 가드 |
 | `omarchy-notification-send` | SAFE | package | M8 Tier B 묶음. `omarchy-reminder` 와 `omarchy-theme-set` 이 부른다 (실측) |
 | `omarchy-osd` | SAFE | package | M10 OSD. 직접 IPC 프런트, shell 실패는 non-zero 전파 |
@@ -315,6 +344,10 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-powerprofiles-list` | SAFE | package | 0.8.0. powerprofilesctl list 파싱 |
 | `omarchy-powerprofiles-set` | SAFE | package | 0.8.0. busctl UPower OnBattery + 사용자 상태. powerprofiles-list 전이 |
 | `omarchy-refresh-config` | SAFE | package | 0.8.0. $OMARCHY_PATH/config/* → ~/.config 복사 유틸. 파일 부재 시 exit 1 |
+| `omarchy-refresh-dock` | SAFE | package | 4.6.2 verbatim stage. dock 설정 초기화(shell.json 백업) |
+| `omarchy-region` | SAFE | package | 4.6.2 verbatim stage. 설치 리전 조회 |
+| `omarchy-region-cn` | SAFE | package | 4.6.2 verbatim stage. 중국 리전 판별 가드 |
+| `omarchy-region-global` | SAFE | package | 4.6.2 verbatim stage. 글로벌 리전 판별 가드 |
 | `omarchy-reminder` | SAFE | package | M8 Tier B. user systemd timer + ${XDG_RUNTIME_DIR}/omarchy-reminders metadata 만 사용 |
 | `omarchy-restart-audio` | SAFE | package | audio-tuning stale daemon drop-in 제거 경로. pipewire/wireplumber user 서비스. USB 복구는 `usbreset` 가드 |
 | `omarchy-restart-bluetooth` | SAFE | package | 0.8.0. rfkill unblock/list bluetooth. Omarchy 의존 0 |
@@ -326,7 +359,7 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-restart-terminal` | SAFE | package | M9 theme-set post 훅 — 새 팔레트 반영 |
 | `omarchy-restart-trackpad` | SAFE | package | 0.8.0. i2c_hid_acpi 언바인드/바인드 + modprobe. 표준 sysfs/sudo |
 | `omarchy-restart-wifi` | SAFE | package | 0.8.0. rfkill unblock wifi + nmcli radio. 표준 도구 |
-| `omarchy-screensaver` | ADAPTED | package | 패치 0008(문구 파일이 없거나 `ttfx` 가 그리지 못하면 패키지의 `CACHYOS` 문구). 0.11.0. 스크린세이버 본체 — `omarchy-launch-screensaver` 가 터미널 안에서 exec 한다. ttfx(AUR)로 효과를 그린다 |
+| `omarchy-runs-hyprsunset` | SAFE | package | 4.6.2 verbatim stage. hyprsunset 실행 여부 |
 | `omarchy-security-functions` | SAFE | package | 4.5.0. `omarchy-sudo-passwordless` 가 source 하는 함수 모음. 직접 실행하면 exit 64 |
 | `omarchy-shell` | SAFE | package | 업스트림 verbatim. 셸 IPC 클라이언트 — compat shim 을 대체한다(#11) |
 | `omarchy-shell-config` | SAFE | package | `omarchy-bar` 가 source 하는 설정 헬퍼 |
@@ -336,17 +369,18 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-state` | SAFE | package | reboot/shutdown 전이 |
 | `omarchy-sudo-passwordless` | SAFE | package | 0.8.0. /etc/sudoers.d/99-omarchy-nopasswd-$USER 작성 + systemd-run 자동 만료. self-contained |
 | `omarchy-system` | SAFE | package | 4.5.0. `logout`/`reboot`/`shutdown` 을 인자로 받는다(4.0.5 의 세 헬퍼를 대신함). osd/state/close-all 전이 |
-| `omarchy-system-sleep-monitor` | SAFE | package | `omarchy-sleep-lock.service` 가 부른다. logind 의 PrepareForSleep 을 기다리며 절전을 잠시 미루는 inhibitor 를 쥔다. root 불필요 |
-| `omarchy-system-sleep-lock` | ADAPTED | package | 패치 0007. 위 감시가 절전 직전에 부른다. 다른 프로그램이 이미 잠갔으면 그대로 끝낸다. 셸에 잠금을 요청하고 secure 를 확인한다. 시간 안에 못 잠그면 절전은 진행되고 critical 알림을 남긴다 |
 | `omarchy-hyprland-session-locked` | SAFE | package | 4.5.0-7. 세션 잠금 판별. `omarchy-hyprland-session-lock-stranded` 만 부른다 |
 | `omarchy-hyprland-session-lock-stranded` | ADAPTED | package | 패치 0009. 4.5.0-7. 고아 잠금 판별과 회수 준비(#20) |
-| `omarchy-hw-recover-internal-monitor` | SAFE | package | `omarchy-recover-internal-monitor.service` 가 세션 시작 전에 부른다. 외부 모니터가 없으면 `internal-monitor-disable.lua` 토글만 지운다 |
 | `omarchy-system-lock` | SAFE | package | 메뉴 `system.lock`. `omarchy-shell lock lock`. `omarchy-apply-lock` 이 만든 PAM 서비스가 있어야 실제로 잠긴다 |
+| `omarchy-system-sleep-lock` | ADAPTED | package | 패치 0007. 위 감시가 절전 직전에 부른다. 다른 프로그램이 이미 잠갔으면 그대로 끝낸다. 셸에 잠금을 요청하고 secure 를 확인한다. 시간 안에 못 잠그면 절전은 진행되고 critical 알림을 남긴다 |
+| `omarchy-system-sleep-monitor` | SAFE | package | `omarchy-sleep-lock.service` 가 부른다. logind 의 PrepareForSleep 을 기다리며 절전을 잠시 미루는 inhibitor 를 쥔다. root 불필요 |
 | `omarchy-system-stats` | SAFE | package | 0.10.0. 바 monitor 위젯 구동 기계. /proc 읽기 + top(procps-ng)뿐, 외부 omarchy 의존 0 |
 | `omarchy-system-wake` | SAFE | package | 0.11.0. idle 플러그인 종료 경로 + lock 플러그인 `runWake()` 가 부른다. 자체 체인은 brightness-display/brightness-keyboard/hyprland-monitor-clamshell(전부 staged) 셋뿐인 10줄 |
+| `omarchy-theme-available` | SAFE | package | 4.6.2 verbatim stage. 테마가 이 기기에 제공되는지 |
 | `omarchy-theme-bg-boot-intro` | SAFE | package | 4.5.0. 배경 인트로 영상. `owe` 가 없으면 아무 일도 하지 않는다 |
 | `omarchy-theme-bg-cache` | SAFE | package | M9 배경 묶음 (theme-set 이 부름) |
 | `omarchy-theme-bg-current` | SAFE | package | M9 배경 묶음 |
+| `omarchy-theme-bg-generate` | SAFE | package | 4.6.2 verbatim stage. 테마 색으로 배경 생성 |
 | `omarchy-theme-bg-next` | SAFE | package | M9 배경 묶음 |
 | `omarchy-theme-bg-set` | SAFE | package | M9 배경 묶음 |
 | `omarchy-theme-bg-switcher` | SAFE | package | M9 배경 묶음 |
@@ -354,6 +388,7 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-theme-colors-from-alacritty` | SAFE | package | M9 theme-set 코어 체인 |
 | `omarchy-theme-current` | SAFE | package | M9 테마 코어 |
 | `omarchy-theme-extras` | SAFE | package | 4.0.1 verbatim stage. 메뉴 `update.themes` when 가드(사용자 설치 테마 존재 여부). action 은 기스테이징된 `omarchy-theme-update` |
+| `omarchy-theme-icon-palette` | SAFE | package | 4.6.2 verbatim stage. 테마에서 아이콘 색 도출 |
 | `omarchy-theme-install` | SAFE | package | 0.8.0. git clone + omarchy-theme-set. SPEC §44 Tier C 에서 회수 — channel/pkg 인프라 미사용 |
 | `omarchy-theme-list` | SAFE | package | M9 테마 코어 |
 | `omarchy-theme-osc` | SAFE | package | M9 테마 코어 |
@@ -365,9 +400,12 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-theme-set-foot` | SAFE | package | M9 앱별 테마 적용 |
 | `omarchy-theme-set-glass` | SAFE | package | 4.5.0. 현재 테마의 터미널·btop 설정에 투명 배경 블록을 넣고 뺀다. 켰을 때만 `~/.config/gtk-4.0/gtk.css` 도 고친다 |
 | `omarchy-theme-set-gnome` | SAFE | package | M9 앱별 테마 적용 |
+| `omarchy-theme-set-herdr-app` | SAFE | package | 4.6.2 verbatim stage. Herdr 앱 테마 동기화 |
 | `omarchy-theme-set-hunk` | SAFE | package | 4.5.0 post 훅. hunk 가 실행 중일 때만 SIGWINCH 를 보낸다 |
+| `omarchy-theme-set-icons` | SAFE | package | 4.6.2 verbatim stage. 아이콘을 테마 색으로 그리기 |
 | `omarchy-theme-set-obsidian` | SAFE | package | M9 앱별 테마 적용 |
 | `omarchy-theme-set-pi` | SAFE | package | M9 앱별 테마 적용 |
+| `omarchy-theme-set-qt` | SAFE | package | 4.6.2 verbatim stage. Qt 앱 아이콘 테마 |
 | `omarchy-theme-set-t3code` | SAFE | package | 4.0.3 신규 post 훅. `~/.t3/userdata/themes/omarchy.json` 에 팔레트 원자적 복사, T3 Code 상태 디렉터리 부재 시 exit 0 — 자체완결이라 Tier B 로 스테이징 |
 | `omarchy-theme-set-templates` | SAFE | package | M9 theme-set 코어 체인 |
 | `omarchy-theme-set-tmux` | SAFE | package | M9 앱별 테마 적용 |
@@ -385,6 +423,7 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-toggle-screensaver` | SAFE | package | 0.8.0. omarchy-toggle screensaver-off 전이. 잠금 플러그인이 플래그 읽음 |
 | `omarchy-toggle-touchpad` | SAFE | package | `omarchy-toggle-input-device touchpad` 프런트. 메뉴 Hardware > Touchpad |
 | `omarchy-toggle-touchscreen` | SAFE | package | `omarchy-toggle-input-device touchscreen` 프런트. 메뉴 Hardware > Touchscreen |
+| `omarchy-tray-context-menu` | SAFE | package | 4.6.2 verbatim stage. 트레이 항목 컨텍스트 메뉴 |
 | `omarchy-tui-install` | SAFE | package | 0.8.0. ~/.local/share/applications TUI .desktop 작성. gum/curl/gtk-update-icon-cache |
 | `omarchy-tui-remove` | SAFE | package | 0.8.0. xdg-terminal-exec TUI .desktop 스캔/삭제. menu-select 전이 |
 | `omarchy-update-time` | SAFE | package | 0.8.0. sudo systemctl restart systemd-timesyncd |
@@ -429,8 +468,13 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 <!-- MENU_AUDIT_BEGIN -->
 | command | class | action | note |
 | --- | --- | --- | --- |
+| `omarchy-apply-bluetooth-privacy` | DISABLED | disable | 4.6.2: root 로 시스템 설정(/etc, PAM, 호스트 이름)을 바꾼다. 시스템 구성은 사용자가 CachyOS 방식으로 한다 |
 | `omarchy-bar` | SAFE | package | 업스트림 `bin/omarchy-bar` (`omarchy bar`). 메뉴 `style.bar` position/transparent. 전이 `omarchy-shell-config` + `omarchy-plugin-catalog`. layer-shell 네임스페이스 `omarchy-bar` 와 동명·별개. 가시성 토글은 `omarchy-toggle-bar` |
 | `omarchy-battery-low` | SAFE | package | v0.9. battery 플러그인(기본 활성)이 10% 이하에서 부른다. 체인은 omarchy-notification-send + omarchy-hook 뿐이라 verbatim. 메뉴에는 없다 |
+| `omarchy-boot-backend` | DISABLED | disable | 4.6.2: 부트로더·스냅샷·초기 프로비저닝은 Omarchy 설치본 전제이며 CachyOS 부팅 구성을 바꾸지 않는다 |
+| `omarchy-boot-secure` | DISABLED | disable | 4.6.2: 스테이징하지 않는다. 바이너리 미설치 |
+| `omarchy-boot-switch` | DISABLED | disable | 4.6.2: 부트로더·스냅샷·초기 프로비저닝은 Omarchy 설치본 전제이며 CachyOS 부팅 구성을 바꾸지 않는다 |
+| `omarchy-boot-sync` | DISABLED | disable | 4.6.2: 스테이징하지 않는다. 바이너리 미설치 |
 | `omarchy-branding-about` | DISABLED | disable | 테마/plymouth/브랜딩. settings 패키지 가정 |
 | `omarchy-branding-screensaver` | DISABLED | disable | 테마/plymouth/브랜딩. settings 패키지 가정 |
 | `omarchy-capture-qr` | SAFE | package | 0.8.0 verbatim stage. hyprpicker/slurp/grim + zbarimg(opt) |
@@ -446,6 +490,9 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-default-dictation` | DISABLED | disable | 4.5.0 신규. 받아쓰기 기능 미채택(closure-exceptions.tsv, backlog) |
 | `omarchy-default-editor` | SAFE | package | 0.8.0 verbatim stage. ~/.local/state/omarchy/defaults/editor 사용자 상태 |
 | `omarchy-default-terminal` | SAFE | package | 0.8.0 verbatim stage. xdg-terminal-exec + xdg-terminals.list |
+| `omarchy-device-gpu-hybrid` | DISABLED | disable | 4.6.2: 패키지 설치·삭제는 CachyOS 의 pacman/paru 가 소유한다 |
+| `omarchy-device-touchpad` | SAFE | package | 4.6.2 verbatim stage. 터치패드 켜기/끄기 |
+| `omarchy-device-touchscreen` | SAFE | package | 4.6.2 verbatim stage. 터치스크린 켜기/끄기 |
 | `omarchy-dns` | SAFE | package | 0.8.0 verbatim stage. nmcli/systemctl/resolved. Omarchy 의존 0 |
 | `omarchy-dock` | SAFE | package | 4.5.0. dock 위치·자동 숨김·고정 앱. `omarchy-shell-config` 로 사용자 shell.json 만 고친다 |
 | `omarchy-drive-password` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
@@ -454,6 +501,9 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-font-list` | SAFE | package | 0.8.0 verbatim stage. fc-list |
 | `omarchy-font-set` | DISABLED | disable | 터미널 설정 파일(alacritty/kitty/ghostty/foot) 을 직접 sed 로 고쳐 쓰는 헬퍼. `omarchy-display-text-size` 와 같은 패턴이라 짝으로 묶어 검토한다. `tests/data/closure-exceptions.tsv` 등록(v0.9, 추적 backlog) — "공식 omarchy 전체 OS 가정" 은 이 행에 붙어 있던 낡은 문구였다 |
 | `omarchy-games-retro-install` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
+| `omarchy-games-vibes-install` | DISABLED | disable | 4.6.2: Game Vibes 게임 설치 관리 기능을 싣지 않는다 |
+| `omarchy-games-vibes-remove` | DISABLED | disable | 4.6.2: Game Vibes 게임 설치 관리 기능을 싣지 않는다 |
+| `omarchy-games-vibes-update` | DISABLED | disable | 4.6.2: Game Vibes 게임 설치 관리 기능을 싣지 않는다 |
 | `omarchy-hibernation-available` | SAFE | package | 0.8.0 verbatim stage. /proc/swaps·/sys 읽기 전용 프로브. omarchy_resume.conf 부재 시 exit 1 로 행 숨김(기능 caveat: CachyOS resume 이 다른 경로면 행이 계속 숨음) |
 | `omarchy-hw-aarch64-apple` | DISABLED | disable | 4.5.0 신규. `setup.direct-boot` 의 when 가드. 부정형이라 행은 보이지만 action 은 전부터 미스테이징이다 |
 | `omarchy-hw-dell-xps-haptic-touchpad` | SAFE | package | 0.8.0 verbatim stage. omarchy-hw-match + /sys/bus/i2c. 행 action 은 cmd-present dell-xps-touchpad-haptics opt-in |
@@ -464,6 +514,7 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-hw-touchscreen` | SAFE | package | `hyprctl devices -j` 읽기. 메뉴 Hardware > Touchscreen `when` |
 | `omarchy-hw-webcam` | SAFE | package | 0.8.0 verbatim stage. capture-webcam-list 전이. 행 action 은 capture-screenrecording-with-webcam(스테이징됨) |
 | `omarchy-hw-x86` | DISABLED | disable | 4.5.0 신규. install 행의 when 가드. 바이너리 없으면 행이 숨겨진다 |
+| `omarchy-hyprland-animations-off` | SAFE | package | 4.6.2 verbatim stage. 애니메이션 꺼짐 판별 |
 | `omarchy-hyprland-corners` | SAFE | package | 4.5.0. 창 모서리 toggle 조각을 상태 디렉터리에 복사하고 Hyprland 를 다시 읽는다 |
 | `omarchy-hyprland-monitor-internal` | SAFE | package | 0.8.0 verbatim stage. hyprland-toggle + monitor-laptop/-external-active 전이. toggles/*.lua 데이터 함께 ship |
 | `omarchy-hyprland-monitor-internal-mirror` | SAFE | package | 0.8.0 verbatim stage. 동일 hyprland-toggle/monitor 전이 체인 |
@@ -474,8 +525,16 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-hyprland-workspace-layout-current` | SAFE | package | 4.5.0. 작업 공간 레이아웃 읽기. 바·dock·layout-toggle 이 부른다 |
 | `omarchy-hyprland-workspace-layout-default` | SAFE | package | 4.5.0. 기본 레이아웃 읽기/쓰기. 쓰기는 `~/.local/state/omarchy/workspace-layouts` 와 `omarchy-restart-hyprctl` |
 | `omarchy-hyprland-workspace-layout-toggle` | SAFE | package | 0.8.0 verbatim stage. hyprctl keyword layout 폴백. 토글 helper 미사용 |
+| `omarchy-icons-extras` | SAFE | package | 4.6.2 verbatim stage. 사용자 git 아이콘 세트 목록 |
+| `omarchy-icons-install` | SAFE | package | 4.6.2 verbatim stage. git 아이콘 세트 설치 |
+| `omarchy-icons-remove` | SAFE | package | 4.6.2 verbatim stage. 사용자 아이콘 세트 삭제 |
+| `omarchy-icons-set` | SAFE | package | 4.6.2 verbatim stage. 아이콘 세트 적용 |
+| `omarchy-icons-switcher` | SAFE | package | 4.6.2 verbatim stage. 아이콘 세트 선택기 |
+| `omarchy-icons-update` | SAFE | package | 4.6.2 verbatim stage. 사용자 아이콘 세트 갱신 |
 | `omarchy-install-ai-chatgpt` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-install-ai-claude` | DISABLED | disable | 4.5.0 신규. 패키지/설치 경로. 공식 omarchy 가정 |
+| `omarchy-install-ai-cli` | DISABLED | disable | 4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 관리. 에이전트 설치 체인(패키지·root)을 올리지 않는 경계와 같다 |
+| `omarchy-install-ai-herdr` | DISABLED | disable | 4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 관리. 에이전트 설치 체인(패키지·root)을 올리지 않는 경계와 같다 |
 | `omarchy-install-ai-hermes` | DISABLED | disable | 4.0.3 신규(install.ai.hermes). 패키지/설치 경로 — AUR `hermes-desktop` 설치 + `omarchy-install-hermes-cli` 전이. 바이너리 부재 → 메뉴 행이 127 로 degrade |
 | `omarchy-install-ai-openclaw` | DISABLED | disable | 4.0.3 신규(install.ai.openclaw). 패키지/설치 경로. `omarchy-install-openclaw-cli`·`omarchy-openclaw-onboard` 체인까지 함께 미스테이징 |
 | `omarchy-install-ai-t3-code` | DISABLED | disable | 4.0.3 신규(install.ai.t3-code). 패키지/설치 경로(`t3code-bin` AUR). 테마 쪽 짝인 `omarchy-theme-set-t3code` 는 자체완결이라 별도로 스테이징한다 |
@@ -483,6 +542,8 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-install-app` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-install-browser` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-install-chromium-google-account` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
+| `omarchy-install-cli-basecamp` | DISABLED | disable | 4.6.2: 패키지 설치·삭제는 CachyOS 의 pacman/paru 가 소유한다 |
+| `omarchy-install-cli-hey` | DISABLED | disable | 4.6.2: 패키지 설치·삭제는 CachyOS 의 pacman/paru 가 소유한다 |
 | `omarchy-install-dev-env` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-install-docker-dbs` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-install-editor-emacs` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
@@ -491,11 +552,13 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-install-editor-zed` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-install-font` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-install-gaming-battlenet` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
+| `omarchy-install-gaming-epic` | DISABLED | disable | 4.6.2: 패키지 설치·삭제는 CachyOS 의 pacman/paru 가 소유한다 |
 | `omarchy-install-gaming-geforce-now` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-install-gaming-heroic` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-install-gaming-lutris` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-install-gaming-retroarch` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-install-gaming-steam` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
+| `omarchy-install-gaming-tools` | DISABLED | disable | 4.6.2: 패키지 설치·삭제는 CachyOS 의 pacman/paru 가 소유한다 |
 | `omarchy-install-gaming-xbox-cloud` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-install-gaming-xbox-controllers` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-install-preinstalls` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
@@ -511,22 +574,26 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-kernel` | DISABLED | disable | 4.5.0 신규. Limine 설정을 root 로 고친다 — CachyOS 소유(closure-exceptions.tsv, never) |
 | `omarchy-language` | SAFE | package | 4.5.0. 메뉴 Setup > Language. 이미 생성된 로케일의 언어로만 바뀐다 — `omarchy-locale-generate` 는 미스테이징(closure-exceptions.tsv) |
 | `omarchy-launch-about` | DISABLED | disable | 공식 런처/웹앱/플로팅 터미널 |
-| `omarchy-launch-config-editor` | SAFE | package | 0.8.0 verbatim stage. launch-editor(staged) 3행 래퍼 |
 | `omarchy-launch-discord-community` | SAFE | package | 0.8.0 verbatim stage. cmd-present discord 후 launch-webapp 전이 |
+| `omarchy-launch-editor` | SAFE | package | 4.6.2 |
 | `omarchy-launch-floating-terminal-with-presentation` | SAFE | package | v0.12.0. gum 프레젠테이션 레이어(`omarchy-restart-gum`/`-show-logo`/`-show-done`)와 logo.txt를 기능 단위로 함께 스테이징해 audio restart/passwordless sudo/custom DNS 메뉴 행을 닫았다 |
-| `omarchy-launch-screensaver` | ADAPTED | package | 0.11.0 stage, 패치 0008. 짝 헬퍼 `omarchy-screensaver` 와 함께 올린다 — 하나만 올리면 창이 뜨고 본체가 127 로 즉시 죽는다. `tests/data/closure-exceptions.tsv` 예외 행 회수 |
+| `omarchy-launch-manual` | SAFE | package | 4.6.2 verbatim stage. 메뉴의 설명서 열기 |
+| `omarchy-launch-screensaver` | SAFE | package | 4.6.2. `cachy-omarchy-screensaver` 패키지의 `/usr/lib/omarchy-screensaver/omarchy-screensaver` 를 exec 한다 |
 | `omarchy-launch-webapp` | SAFE | package | 0.8.0 verbatim stage. .desktop Exec 추출 → uwsm-app --app=$url. keystone |
 | `omarchy-menu` | SAFE | package | 0.8.0 verbatim stage. 순수 IPC 래퍼 — omarchy-shell toggle/summon/hide/call |
 | `omarchy-menu-emoji` | SAFE | package | M10: verbatim stage (`shell toggle omarchy.emojis`) + `omarchy-menu-emoji-insert` closure. wtype/wl-copy 는 hard depends |
 | `omarchy-menu-herdr-keybindings` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
 | `omarchy-menu-keybindings` | ADAPTED | package | 패치 0003. SUPER+K 와 메뉴 Learn > Keybindings 행이 같은 패치된 업스트림 헬퍼(0003)를 부른다 |
 | `omarchy-menu-plugin` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
+| `omarchy-menu-region-formats` | DISABLED | disable | 4.6.2: 날짜·숫자 형식(LC_*)을 고른다. 목록이 생성되지 않은 로케일까지 보여 주는데 로케일을 만드는 헬퍼(`omarchy-locale-generate`)를 올리지 않아 대부분 실패한다 — 올리려면 패치 0006 같은 거르기가 먼저다. 메뉴 Setup > Region > Formats 행에는 when 가드가 없어 그대로 보이고, 눌러도 아무 일도 하지 않는다 |
 | `omarchy-menu-share` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
 | `omarchy-menu-timezone` | SAFE | package | 0.8.0 verbatim stage. timedatectl + menu-select + 대화형 sudo set-timezone |
 | `omarchy-menu-tmux-keybindings` | SAFE | package | 0.8.0 verbatim stage. tmux(opt) 바인딩 검색. config/tmux 폴백 미출시지만 exit 1 로 degrade |
 | `omarchy-network-status` | SAFE | package | 바 network 위젯 (M8 Tier A). 메뉴 `when` 가드로도 쓰인다 |
 | `omarchy-network-wifi-connected` | SAFE | package | 4.5.0. 메뉴 Wi-Fi QR 행의 when 가드 |
+| `omarchy-pkg-add-curated` | DISABLED | disable | 4.6.2: 패키지 설치·삭제는 CachyOS 의 pacman/paru 가 소유한다 |
 | `omarchy-pkg-aur-install` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
+| `omarchy-pkg-drop` | DISABLED | disable | 4.6.2: 패키지 설치·삭제는 CachyOS 의 pacman/paru 가 소유한다 |
 | `omarchy-pkg-install` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-pkg-present` | DISABLED | disable | pacman -Q 루프 자체는 동작하나, 가드 통과 시 미스테이지드 omarchy-pkg-install/-remove 행이 드러나 cascade 실패 — omarchy-hw-laptop 반증과 동일 패턴이라 올리지 않는다 |
 | `omarchy-pkg-remove` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
@@ -536,15 +603,22 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-plymouth-switcher` | DISABLED | disable | 테마/plymouth/브랜딩. settings 패키지 가정 |
 | `omarchy-powerprofiles-list` | SAFE | package | 0.8.0 verbatim stage. powerprofilesctl list 파싱 |
 | `omarchy-powerprofiles-set` | SAFE | package | 0.8.0 verbatim stage. busctl UPower + 사용자 상태. powerprofiles-list 전이 |
+| `omarchy-refresh-dock` | SAFE | package | 4.6.2 verbatim stage. dock 설정 초기화(shell.json 백업) |
 | `omarchy-refresh-hyprland` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
 | `omarchy-refresh-hyprsunset` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
 | `omarchy-refresh-plymouth` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
 | `omarchy-refresh-shell` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
 | `omarchy-refresh-tmux` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
+| `omarchy-region` | SAFE | package | 4.6.2 verbatim stage. 설치 리전 조회 |
+| `omarchy-region-cn` | SAFE | package | 4.6.2 verbatim stage. 중국 리전 판별 가드 |
+| `omarchy-region-global` | SAFE | package | 4.6.2 verbatim stage. 글로벌 리전 판별 가드 |
+| `omarchy-region-set` | DISABLED | disable | 4.6.2: 리전 변경은 Omarchy 채널·저장소를 갈아 끼운다(읽기 전용 region 판별만 올린다) |
 | `omarchy-reminder` | SAFE | package | M8 부터 stage. user systemd timer + `${XDG_RUNTIME_DIR:-/tmp}/omarchy-reminders` metadata 만 사용 (M10 계약 고정) |
 | `omarchy-remove-ai-amp` | DISABLED | disable | 4.5.0 신규. 패키지/설치 경로. 공식 omarchy 가정 |
+| `omarchy-remove-ai-antigravity` | DISABLED | disable | 4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 관리. 에이전트 설치 체인(패키지·root)을 올리지 않는 경계와 같다 |
 | `omarchy-remove-ai-chatgpt` | DISABLED | disable | 4.5.0 신규. 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-remove-ai-claude` | DISABLED | disable | 4.5.0 신규. 패키지/설치 경로. 공식 omarchy 가정 |
+| `omarchy-remove-ai-cli` | DISABLED | disable | 4.6.2: 에이전트 CLI 의 설치·계정·지침·런처 관리. 에이전트 설치 체인(패키지·root)을 올리지 않는 경계와 같다 |
 | `omarchy-remove-ai-grok-bot` | DISABLED | disable | 4.5.0 신규. 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-remove-ai-hermes` | DISABLED | disable | 4.0.3 신규(remove.ai.hermes). install 쌍의 해제 경로. 바이너리 부재 = 행 숨김/degrade |
 | `omarchy-remove-ai-lm-studio` | DISABLED | disable | 4.5.0 신규. 패키지/설치 경로. 공식 omarchy 가정 |
@@ -554,15 +628,19 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-remove-ai-t3-code` | DISABLED | disable | 4.0.3 신규(remove.ai.t3-code). install 쌍의 해제 경로 |
 | `omarchy-remove-browser` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-remove-dev-env` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
+| `omarchy-remove-dictation-hex` | DISABLED | disable | 4.6.2: 패키지 설치·삭제는 CachyOS 의 pacman/paru 가 소유한다 |
 | `omarchy-remove-dictation-superwhisper` | DISABLED | disable | 4.5.0 신규. 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-remove-dictation-voxtype` | DISABLED | disable | 4.5.0 신규. 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-remove-gaming-battlenet` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
+| `omarchy-remove-gaming-epic` | DISABLED | disable | 4.6.2: 패키지 설치·삭제는 CachyOS 의 pacman/paru 가 소유한다 |
 | `omarchy-remove-gaming-geforce-now` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-remove-gaming-heroic` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-remove-gaming-lutris` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-remove-gaming-minecraft` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
+| `omarchy-remove-gaming-moonlight` | DISABLED | disable | 4.6.2: 패키지 설치·삭제는 CachyOS 의 pacman/paru 가 소유한다 |
 | `omarchy-remove-gaming-retroarch` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-remove-gaming-steam` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
+| `omarchy-remove-gaming-tools` | DISABLED | disable | 4.6.2: 패키지 설치·삭제는 CachyOS 의 pacman/paru 가 소유한다 |
 | `omarchy-remove-gaming-xbox-cloud` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-remove-gaming-xbox-controllers` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-remove-preinstalls` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
@@ -577,6 +655,7 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-remove-service-tailscale` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-restart-audio` | SAFE | package | audio-tuning 전이. v0.12.0에서 `omarchy-launch-floating-terminal-with-presentation` 프레젠테이션 체인까지 스테이징해 `update.hardware.audio` 메뉴 행의 실행 결손을 닫았다 |
 | `omarchy-restart-bluetooth` | SAFE | package | 0.8.0 verbatim stage. rfkill unblock/list bluetooth |
+| `omarchy-restart-browser` | DISABLED | disable | 4.6.2: omarchy-browser 사전 기동 유닛을 싣지 않는다 |
 | `omarchy-restart-hyprsunset` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
 | `omarchy-restart-shell` | ADAPTED | wrapper | compat 적응 카피(`overlay/compat/bin/omarchy-restart-shell`)가 락 조회·종료 대기·재기동을 직접 구현한다(PR #18에서 실행 명령 통합). 원본도 셸이 잠금을 쥐고 있으면 거부하지만, 셸이 답하지 않으면 그대로 재시작한다. 셸이 쥐지 않은 잠금이면 재시작 뒤 잠금을 요청하는데, hyprlock 이 쥔 잠금이면 셸이 거부당해 죽는다(`RUNTIME_STARTUP.md` §22.4). 우리는 상태를 모르면 거부하고, 잠금을 요청하지 않는다. 그래서 verbatim 이 아니라 락 인지 재시작 프런트로 대체한다. `tests/data/closure-exceptions.tsv` 예외 행 회수 |
 | `omarchy-restart-trackpad` | SAFE | package | 0.8.0 verbatim stage. i2c_hid_acpi 언바인드/바인드 + modprobe |
@@ -584,15 +663,19 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-restart-xcompose` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
 | `omarchy-setup-direct-boot` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
 | `omarchy-setup-git` | DISABLED | disable | 4.5.0 신규. 공식 omarchy 설정 경로 |
+| `omarchy-setup-hostname` | DISABLED | disable | 4.6.2: root 로 시스템 설정(/etc, PAM, 호스트 이름)을 바꾼다. 시스템 구성은 사용자가 CachyOS 방식으로 한다 |
 | `omarchy-setup-input` | DISABLED | disable | 4.5.0 신규. 패키지 설치 + `omarchy-fcitx5.service` 재시작 전제 — 올리면 사용자의 fcitx5 가 꺼진다 |
 | `omarchy-setup-keyboard` | DISABLED | disable | 4.5.0 신규. `~/.config/omarchy/keyboard-layouts` 를 쓰지만 그것을 읽는 업스트림 hypr 설정을 배포하지 않는다 |
 | `omarchy-setup-security-fido2` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
 | `omarchy-setup-security-fingerprint` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
+| `omarchy-setup-security-passwordless-login` | DISABLED | disable | 4.6.2: root 로 시스템 설정(/etc, PAM, 호스트 이름)을 바꾼다. 시스템 구성은 사용자가 CachyOS 방식으로 한다 |
+| `omarchy-setup-security-secure-boot` | DISABLED | disable | 4.6.2: root 로 시스템 설정(/etc, PAM, 호스트 이름)을 바꾼다. 시스템 구성은 사용자가 CachyOS 방식으로 한다 |
 | `omarchy-setup-security-ssh-agent` | DISABLED | disable | 4.5.0 신규. 공식 omarchy 설정 경로 |
 | `omarchy-setup-security-sshd` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
 | `omarchy-setup-security-sudoless-docker` | DISABLED | disable | 4.0.1 신규(메뉴 setup.security.sudoless-docker). docker 그룹 추가는 root-equivalent 권한 상승이라 이 오버레이가 조용히 노출하지 않는다(사용자 확인 `omarchy-setup` 계열 때문에 비활성). 바이너리 부재 = 행 숨김 |
 | `omarchy-shell` | SAFE | package | 업스트림 verbatim(#11). 메뉴의 summon/toggle 경로 |
 | `omarchy-sleep-disabled` | SAFE | package | 4.5.0. 메뉴 절전/최대 절전 행의 when 가드. 설정 파일 존재 여부만 본다 |
+| `omarchy-snapshot` | DISABLED | disable | 4.6.2: 부트로더·스냅샷·초기 프로비저닝은 Omarchy 설치본 전제이며 CachyOS 부팅 구성을 바꾸지 않는다 |
 | `omarchy-sudo-docker` | DISABLED | disable | 4.0.1 신규. docker 두 행(`setup/remove.security.sudoless-docker`)의 when 가드. 이 가드 자체를 올리지 않으므로 두 행이 모두 숨겨진다 — 그래서 그 삼총사를 한 묶음 DISABLED 로 분류한다 |
 | `omarchy-sudo-passwordless` | SAFE | package | 0.8.0 verbatim stage. /etc/sudoers.d/99-omarchy-nopasswd-$USER + systemd-run 자동 만료. self-contained 이고 패스워드리스 sudo 를 부여하는 보안 민감 토글 |
 | `omarchy-system` | SAFE | package | 4.5.0. `logout`/`reboot`/`shutdown` 을 인자로 받는다(4.0.5 의 세 헬퍼를 대신함). osd/state/close-all 전이 |

@@ -6,6 +6,7 @@ what users actually receive.  Pure analysis: no side effects beyond reading
 files and read-only `pacman -Qqo` / `pacman -Ql` / `pactree -s` lookups.
 """
 import argparse
+import ast
 import json
 import re
 import shutil
@@ -36,7 +37,7 @@ CMD_RE = re.compile(
     # `}` closes a `{ cmd; }` group only when set off by whitespace/`;`
     # (bash requires that separation); bare `}` immediately after a word
     # is a parameter-expansion close (`${MINUTES}m`), not a separator.
-    r"(?:^|[|;&()]|(?<!\$)\{|(?<=[\s;])\}|\$\(|`|&&|\|\||\bthen\b|\bdo\b|\belse\b)"
+    r"(?:^|[|;&()]|(?<!\$)\{|(?<=[\s;])\}|\$\(|`|&&|\|\||\bthen\b|(?:^|;)[ \t]*do\b|\belse\b)"
     r"[ \t]*([A-Za-z_][A-Za-z0-9_.-]*)"
 )
 # `NAME=`, `NAME+=`, `NAME[idx]=` immediately after a CMD_RE match means it
@@ -395,6 +396,10 @@ DECL_NAMES_RE = re.compile(
 PARAM_PATTERN_RE = re.compile(r"\$\{[A-Za-z_][A-Za-z0-9_]*(?:%%?|##?)[^}$`]*\}")
 
 
+# `${1:?Usage: x <a|b>}`: the message of a required parameter is prose.
+PARAM_MESSAGE_RE = re.compile(r"\$\{[A-Za-z0-9_]+:?\?[^}$`]*\}")
+
+
 def strip_comment_lines(text):
     """Blank whole-line `#` comments before any quote scanning.
 
@@ -490,9 +495,12 @@ def preprocess_bash(text):
     text = strip_heredocs(text)
     text = strip_quoted_noise(text)
     text = strip_arithmetic(text)
+    # The blanked `$((   ))` still ends in `)`, which would open command position.
+    text = re.sub(r"\$\(\([ \t]*\)\)", "0", text)
     text = PARAM_PATTERN_RE.sub("", text)
     text = strip_array_literals(text)
     text = DECL_NAMES_RE.sub("", text)
+    text = PARAM_MESSAGE_RE.sub("", text)
     text = ESCAPED_SEP_RE.sub("  ", text)
     text = strip_regex_match(text)
     # Trailing (non-full-line) comments, now that they're safe to find: any
@@ -562,6 +570,161 @@ def scan_commands(text, extra_defined=frozenset()):
     return {c for c in found if c not in BUILTINS and c not in defined}
 
 
+PROCESS_CALLS = {"subprocess.run", "subprocess.Popen", "subprocess.check_output",
+                 "subprocess.check_call", "subprocess.call"}
+
+
+# Process calls whose program is only known at run time, read by a person:
+# (helper, argv expression) -> what it runs. A new one fails the audit as
+# UNRESOLVED_ARGV; one that is gone fails as STALE_ARGV_REVIEW.
+PYTHON_ARGV_REVIEWED = {
+    ("omarchy-agent-usage-codex",
+     "[codex, '-s', 'read-only', '-a', 'on-request', 'app-server']"):
+        "the user's codex CLI; without it the collector reports nothing",
+    ("omarchy-agent-usage-codex", "[mise, 'which', 'codex']"):
+        "mise, if installed, to find that codex",
+    ("omarchy-bluetooth", "[power_bin(), 'on']"):
+        "omarchy-bluetooth-power, staged",
+    ("omarchy-bluetooth", "[power_bin(), target]"):
+        "omarchy-bluetooth-power, staged",
+}
+
+
+def _argv_heads(node, names):
+    """What argv[0] of one process call can be, or None when unreadable.
+
+    Literals come back as command names. A `(function, index, is_vararg)`
+    tuple means argv is that parameter: the function is a wrapper, and its
+    callers are the ones that name a command.
+    """
+    if isinstance(node, (ast.List, ast.Tuple)) and node.elts:
+        head = node.elts[0]
+        if isinstance(head, ast.Constant) and isinstance(head.value, str):
+            return {head.value.split("/")[-1]}
+        # `[omarchy_bin("omarchy-x")]`: omarchy_names() harvests the literal.
+        if (isinstance(head, ast.Call) and head.args
+                and isinstance(head.args[0], ast.Constant)
+                and OMARCHY_RE.fullmatch(str(head.args[0].value))):
+            return set()
+        return None
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return _argv_heads(node.left, names)
+    if isinstance(node, ast.Name) and node.id in names:
+        out = set()
+        for value in names[node.id]:
+            # An assigned variable is not followed further, which also ends
+            # `args = args + [...]`.
+            heads = ({value} if isinstance(value, tuple)
+                     else None if value is None else _argv_heads(value, {}))
+            if heads is None:
+                return None
+            out |= heads
+        return out
+    return None
+
+
+FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+
+
+def _assigned(scope):
+    """name -> values bound to it in this scope, nested functions excluded.
+
+    A binding that is no plain assignment (loop, `with`, unpacking) is None.
+    """
+    out, plain, stack = {}, set(), list(ast.iter_child_nodes(scope))
+    while stack:
+        n = stack.pop()
+        if isinstance(n, FUNCTIONS + (ast.ClassDef,)):
+            continue
+        targets = []
+        if isinstance(n, ast.Assign):
+            targets = n.targets
+        elif isinstance(n, (ast.AnnAssign, ast.NamedExpr)) and n.value is not None:
+            targets = [n.target]
+        elif isinstance(n, ast.AugAssign):  # `cmd += [...]` keeps argv[0]
+            plain.add(id(n.target))
+        for t in targets:
+            if isinstance(t, ast.Name):
+                plain.add(id(t))
+                out.setdefault(t.id, []).append(n.value)
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store) and id(n) not in plain:
+            out.setdefault(n.id, []).append(None)
+        stack.extend(ast.iter_child_nodes(n))
+    return out
+
+
+def python_scan(source):
+    """(external commands, unreadable argvs) of a Python helper's process calls.
+
+    Reading Python as bash reports every identifier as a command. A syntax
+    error is raised, not swallowed: an unread helper is an unaudited one. For
+    the same reason an argv[0] that is not a literal is returned as
+    unreadable instead of being skipped.
+
+    A function that passes one of its parameters on as argv is a wrapper, and
+    its calls are read as process calls too, matched by bare name.
+    """
+    tree = ast.parse(source)
+    wrappers = {}  # function name -> {(parameter name, index, is vararg)}
+
+    def scan():
+        found, unresolved = set(), set()
+
+        def read(argv, names):
+            heads = None if argv is None else _argv_heads(argv, names)
+            for h in heads or ():
+                if isinstance(h, tuple):
+                    owner, *param = h
+                    if owner is None:  # a lambda has no name to look up
+                        heads = None
+                    else:
+                        wrappers.setdefault(owner, set()).add(tuple(param))
+                else:
+                    found.add(h)
+            return heads is not None
+
+        def visit(node, names, in_class):
+            if isinstance(node, FUNCTIONS):
+                a, owner = node.args, getattr(node, "name", None)
+                static = any(ast.unparse(d) == "staticmethod"
+                             for d in getattr(node, "decorator_list", ()))
+                pos = a.posonlyargs + a.args
+                skip = 1 if in_class and pos and not static else 0
+                params = {x.arg: [(owner, x.arg, k - skip, False)] for k, x in enumerate(pos)}
+                params |= {x.arg: [(owner, x.arg, None, False)] for x in a.kwonlyargs}
+                if a.vararg:
+                    params[a.vararg.arg] = [(owner, a.vararg.arg, len(pos) - skip, True)]
+                if a.kwarg:
+                    params[a.kwarg.arg] = [None]
+                local = _assigned(node)
+                names = {**names, **params, **{
+                    n: params.get(n, []) + v for n, v in local.items()}}
+            if isinstance(node, ast.Call):
+                func = ast.unparse(node.func)
+                calls = {("args", 0, False)} if func in PROCESS_CALLS else wrappers.get(
+                    func.rsplit(".", 1)[-1], ())
+                for name, index, vararg in sorted(calls, key=str):
+                    argv = next((k.value for k in node.keywords if k.arg == name), None)
+                    if argv is None and index is not None and len(node.args) > index:
+                        argv = node.args[index]
+                        if vararg:
+                            star = isinstance(argv, ast.Starred)
+                            argv = argv.value if star else ast.List([argv], ast.Load())
+                    if not read(argv, names):
+                        unresolved.add(ast.unparse(node if argv is None else argv))
+            for child in ast.iter_child_nodes(node):
+                visit(child, names, isinstance(node, ast.ClassDef))
+
+        visit(tree, _assigned(tree), False)
+        return found, unresolved
+
+    while True:  # until no pass finds a new wrapper
+        before = {k: set(v) for k, v in wrappers.items()}
+        result = scan()
+        if wrappers == before:
+            return result
+
+
 def bash_commands(text):
     """preprocess_bash() + scan_commands(), for callers with raw source text."""
     return scan_commands(preprocess_bash(text))
@@ -626,6 +789,8 @@ def command_assignment_arrays(text):
     arrays = []
     for m in COMMAND_ASSIGN_HEAD_RE.finditer(text):
         window = text[m.end():m.end() + 400]
+        # ASI: without `;`, a closing brace on its own line ends the statement.
+        window = re.split(r"\n[ \t]*\}", window, maxsplit=1)[0]
         semi = window.find(";")
         if semi != -1:
             window = window[:semi]
@@ -659,7 +824,11 @@ def return_arrays(text):
     real case and drops the data-table one.
     """
     arrays = []
-    for body in RETURN_ARRAY_RE.findall(text):
+    for m in RETURN_ARRAY_RE.finditer(text):
+        # `return [...].join("|")` builds a string, not an argv.
+        if text.startswith(".join", m.end()):
+            continue
+        body = m.group(1)
         if re.search(r"[A-Za-z_]", QML_STR_RE.sub("", body)):
             arrays.append(body)
     return arrays
@@ -693,6 +862,11 @@ def _argv0_or_shell(body):
     """
     parts = QML_STR_RE.findall(body)
     if not parts:
+        return set()
+    # `[root.script, "text"]`: the program is a variable, so the first literal
+    # is one of its arguments, not a command.
+    first = body.split(",", 1)[0]
+    if not QML_ANY_STR_RE.search(first):
         return set()
     head = parts[0].split("/")[-1]
     if head in ("bash", "sh"):
@@ -970,12 +1144,15 @@ def main():
     qml_seed = set()
     plugroot = upstream / "shell/plugins"
     matched_disabled = set()
-    if plugroot.is_dir():
+    shellroot = upstream / "shell"
+    if shellroot.is_dir():
         plugin_ids = load_plugin_ids(plugroot)
         # *.js too, not just *.qml: NotificationLogic.js and friends run
         # commands from the same plugin trees but were invisible to a
         # *.qml-only glob.
-        src_files = list(plugroot.rglob("*.qml")) + list(plugroot.rglob("*.js"))
+        # The whole shell, not only its plugins: services/ and Commons/ run
+        # helpers too (AppLibrary.qml's omarchy-launch-versions).
+        src_files = list(shellroot.rglob("*.qml")) + list(shellroot.rglob("*.js"))
         for src in src_files:
             pid = plugin_id_for(src, plugin_ids, plugroot)
             if pid is not None and pid in disabled:
@@ -1020,7 +1197,9 @@ def main():
 
     # --- BFS over staged helpers ----------------------------------------
     sourced_funcs_cache = {}
-    seen, queue, unstaged = set(), sorted(roots), set()
+    # Every staged helper is a start too, not only what the roots reach: some are
+    # run through a glob (omarchy-agent-usage-*), a systemd unit or by the user.
+    seen, queue, unstaged = set(), sorted(roots | staged.keys()), set()
     not_upstream_helpers = set()
     # omarchy-* names from qml_commands() are folded into `roots` above
     # (`roots |= qml_seed`) and belong in the BFS so their staged/unstaged
@@ -1034,6 +1213,7 @@ def main():
         return c == "omarchy" or c.startswith("omarchy-")
 
     external = {c for c in qml_seed if not is_omarchy_name(c)}
+    unresolved_argvs = set()
     while queue:
         name = queue.pop()
         if name in seen:
@@ -1088,6 +1268,18 @@ def main():
         # 결과적으로 **이 그래프는 완전하지 않으며, 이 도구를 근거로
         # 완전성을 주장하는 문서를 써서는 안 된다.**
         raw = path.read_text(errors="replace")
+        first = raw.split("\n", 1)[0]
+        if first.startswith("#!") and "python" in first:
+            commands, unresolved = python_scan(raw)
+            unresolved_argvs |= {(name, expr) for expr in unresolved}
+            for c in commands:
+                if is_omarchy_name(c):
+                    queue.append(c)
+                else:
+                    external.add(c)
+            for c in omarchy_names(raw):
+                queue.append(c)
+            continue
         text = preprocess_bash(raw)
         extra_defined = set()
         for src_name in sourced_names(raw):
@@ -1153,6 +1345,12 @@ def main():
                 violations.append(f"MISSING_OPT_DEP {package}")
             if package in depends:
                 violations.append(f"AUR_IN_DEPENDS {package}")
+
+    for helper, expr in sorted(unresolved_argvs - PYTHON_ARGV_REVIEWED.keys()):
+        violations.append(f"UNRESOLVED_ARGV {helper}: {expr}")
+    for helper, expr in sorted(PYTHON_ARGV_REVIEWED.keys() - unresolved_argvs):
+        if helper in seen:
+            violations.append(f"STALE_ARGV_REVIEW {helper}: {expr}")
 
     for name in sorted(unstaged):
         if name not in exceptions:

@@ -1,0 +1,14 @@
+diff --git a/bin/omarchy-launch-versions b/bin/omarchy-launch-versions
+index e0da132..be52dc4 100755
+--- a/bin/omarchy-launch-versions
++++ b/bin/omarchy-launch-versions
+@@ -12,7 +12,8 @@
+ dirs=("${XDG_DATA_HOME:-$HOME/.local/share}/applications")
+ IFS=":" read -ra data_dirs <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+ for dir in "${data_dirs[@]}"; do
+-  dirs+=("$dir/applications")
++  # pacman prints paths without the doubled slash "/usr/share/" would leave
++  dirs+=("${dir%/}/applications")
+ done
+ 
+ declare -A file_ids seen_ids

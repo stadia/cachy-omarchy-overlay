@@ -26,7 +26,7 @@ assert_contains "$src" "omarchy-menu-select" "선택 UI 는 업스트림 omarchy
 [[ $src == *"qs ipc"* ]] && q=1 || q=0
 assert_eq "$q" "0" "keybindings 스크립트는 qs ipc 를 직접 부르지 않는다"
 assert_contains "$src" "modmask" "hyprctl binds + Lua 캐시 데이터 수집을 감싼다"
-assert_contains "$src" "printf 'cachy-v2" "적응 캐시 키는 업스트림과 다르다"
+assert_contains "$src" "printf 'cachy-v3" "적응 캐시 키는 업스트림과 다르다"
 [[ $src == *"loadfile(config"* ]] && v=1 || v=0
 assert_eq "$v" "0" "Lua 샌드박스는 없다 (업스트림 pcall(dofile) 그대로)"
 

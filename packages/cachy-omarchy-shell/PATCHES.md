@@ -15,8 +15,8 @@ no `SIGTERM` handler, so a killed shell dies at exit 143 with no QML engine tear
 upstream stops the watcher in `Component.onDestruction` and, at the next shell start, reaps watchers
 whose shell is gone; neither covers a killed shell until another one starts. The input-device watcher
 added in 4.5.0 (`Commons/InputDevices.qml`) has no cleanup at all and left one `inotifywait` behind per
-shell exit. The patch adds only `setpriv --pdeathsig TERM --` to both commands, so the kernel reaps them
-whichever way the shell dies. Runtime evidence: `tests/runtime/test_reload_watcher_reap.sh`.
+shell exit. The patch adds only `setpriv --pdeathsig TERM --` to the plugin watcher, so the kernel reaps it
+whichever way the shell dies; 4.6 does the same for the input-device watcher itself. Runtime evidence: `tests/runtime/test_reload_watcher_reap.sh`.
 
 Until 4.5.0 the patch also carried its own `onDestruction` handler. Next to upstream's it still applied
 cleanly but made QML reject `PluginRegistry.qml`, and the shell did not start;
@@ -44,12 +44,11 @@ Reason: upstream's `omarchy-menu-keybindings` assumes an Omarchy Lua config wher
 `description`. A stock CachyOS `hyprland.lua` has none, so upstream shows only two static rows. The
 patch records every `hl.bind` from the Lua source (synthesizing a description from the command or
 the `hl.dsp.*` expression), joins the source cache to `hyprctl binds` on modmask+key instead of
-modmask+description, separates record fields with ASCII 0x1f so command arguments may contain commas,
-drops the two hardcoded Omarchy web-app rows, and changes the cache key so records from the unpatched
+modmask+description, drops the two hardcoded Omarchy web-app rows, and changes the cache key so records from the unpatched
 helper are not reused. The Lua scan itself stays upstream's (`pcall(dofile, config)` with a fake `hl`, standard libraries
 not restricted; top-level code of `hyprland.lua` and `bindings.lua` runs with the user's privileges on
 every cache miss, `hl.*` side effects are noops), which also follows the managed `pcall(dofile, ...)`
-block into `~/.config/cachy-omarchy/hypr/bindings.lua`. A `__lua` row is now dropped only when the source
+block into `~/.config/cachy-omarchy/hypr/bindings.lua`. A Lua row (`__lua`, `HL.Dispatcher(...)` or `function: 0x...`) is dropped only when the source
 cache has no bind for its modmask+key (upstream: when it has no description). `lua` is a hard dependency:
 without it the helper reports an error and exits 1 instead of showing an empty sheet. A failing scan prints
 one line on stderr and its (partial) result is not cached; a menu that cannot be shown (shell not running,
@@ -93,7 +92,8 @@ Patch: `0006-offer-only-generated-locales.patch`
 Reason: `omarchy-locale-generate` is not staged (`tests/data/closure-exceptions.tsv`), so choosing a
 language without a generated locale ran a missing command through `pkexec` and failed without a message.
 `omarchy-language list`, which the menu reads, now lists only languages whose locale exists, and choosing
-another one on the command line explains how to generate it. Covered by
+another one on the command line explains how to generate it (since 4.6 the generating step is in
+`omarchy-locale-session`, which the patch also changes). Covered by
 `tests/runtime/test_language_locales.sh`.
 
 Upstream issue: none; upstream ships the generator.
@@ -115,23 +115,6 @@ Upstream issue: not filed.
 
 Can remove when: upstream checks for a foreign lock before asking the shell, and bounds and retries the warning.
 
-## Screensaver skipped without ttfx, default text
-
-Patch: `0008-skip-screensaver-without-ttfx-and-draw-default-text.patch`
-
-Reason: `ttfx`, which draws the idle screensaver, is AUR-only and so an optdepend. Upstream installs it and
-dropped the launcher's check for it between 4.0.5 and 4.5.0; without it the screensaver still opened and
-printed `ttfx: command not found` in a loop that never waits. The patch puts the check back. The text to
-draw, `~/.config/omarchy/branding/screensaver.txt`, is not created by this package either, so a missing or
-empty file now falls back to our `overlay/defaults/screensaver.txt`, which reads CACHYOS.
-So does text that `ttfx` rejects (blank, unreadable, not UTF-8): it exits 1 at once and upstream restarts it without
-a wait. If the default fails too, the screensaver closes. The loop now follows the process it started instead of
-`pgrep`, which it needs for the exit status. Covered by `tests/runtime/test_screensaver.sh`.
-
-Upstream issue: none; upstream installs `ttfx` and the text file.
-
-Can remove when: `ttfx` can be a hard dependency and this package creates the text file.
-
 ## Stranded lock recovery without open takeover
 
 Patch: `0009-recover-stranded-lock-without-open-takeover.patch`
@@ -150,3 +133,30 @@ recovery is reported in the journal. The guard also knows swaylock, gtklock and 
 Upstream issue: not filed.
 
 Can remove when: a refused lock no longer kills Quickshell and the shell notices when another client takes its lock.
+
+## Default browser without the bundled extensions
+
+Patch: `0010-set-browser-without-bundled-extensions.patch`
+
+Reason: since 4.6 `omarchy-default-browser` calls `omarchy-install-browser-extensions` for an installed
+Chromium-based browser before it sets it. That helper is not staged (it writes a root-owned Chrome policy and
+the browser's flags file), so choosing Chromium, Brave or Edge exited 1 and Chrome opened an install terminal,
+both without changing the default. The patch skips that step when the helper is missing, as in 4.5.0. Runtime
+evidence: `tests/runtime/test_default_browser.sh`.
+
+Upstream issue: not filed.
+
+Can remove when: the extension helper is staged, or upstream sets the browser without it.
+
+## App versions with slash-terminated data directories
+
+Patch: `0011-read-app-versions-with-slashed-data-dirs.patch`
+
+Reason: `omarchy-launch-versions` maps each path `pacman -Qo` prints back to the path it passed. With an
+`XDG_DATA_DIRS` entry ending in `/` (flatpak's profile script sets `/usr/local/share/:/usr/share/`) the two differ,
+the lookup is empty and the helper stops at the first app, so the app grid shows no versions. Runtime evidence:
+`tests/runtime/test_launch_versions.sh`.
+
+Upstream issue: not filed.
+
+Can remove when: upstream normalizes the directories itself.

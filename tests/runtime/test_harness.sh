@@ -19,11 +19,13 @@ assert_eq "$out" "" "아티팩트 없음 → 빈 출력"
 # 후보 스위트는 COO_BUILD_DIR 를 물려받으므로 기본 경로 검사에서는 비운다.
 fake_root=$COO_TEST_SANDBOX/fake-root
 mkdir -p "$fake_root/bin" "$fake_root/build" \
-  "$fake_root/packages/cachy-omarchy-shell" "$fake_root/packages/cachy-omarchy-overlay"
+  "$fake_root/packages/cachy-omarchy-shell" "$fake_root/packages/cachy-omarchy-overlay" \
+  "$fake_root/packages/cachy-omarchy-screensaver"
 cp "$REPO_ROOT/bin/package-names.sh" "$fake_root/bin/"
 printf 'OMARCHY_VERSION=4.0.4\nOMARCHY_COMMIT=%s\n' "$(printf '0%.0s' {1..40})" >"$fake_root/upstream.lock"
 printf 'pkgver=4.0.4\npkgrel=2\n' >"$fake_root/packages/cachy-omarchy-shell/PKGBUILD"
 printf 'pkgver=1.0.2\npkgrel=1\n' >"$fake_root/packages/cachy-omarchy-overlay/PKGBUILD"
+printf 'pkgver=1.3.1\npkgrel=1\n' >"$fake_root/packages/cachy-omarchy-screensaver/PKGBUILD"
 cur_shell=$fake_root/build/cachy-omarchy-shell-4.0.4-2-any.pkg.tar.zst
 cur_overlay=$fake_root/build/cachy-omarchy-overlay-1.0.2-1-any.pkg.tar.zst
 touch -d '2026-01-01' "$cur_shell" "$cur_overlay"
