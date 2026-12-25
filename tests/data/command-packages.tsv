@@ -76,3 +76,5 @@ udisksctl	udisks2	HARD	polkit 플러그인의 암호화 드라이브 잠금 해�
 xrandr	xorg-xrandr	HARD	omarchy-tray-context-menu 가 XWayland 출력 좌표를 읽는다 — 트레이 항목 우클릭 메뉴
 kitten	kitty	OPT	omarchy-cmd-terminal-cwd 가 kitty 창의 작업 디렉터리를 묻는다 — 터미널이 kitty 일 때만
 herdr-app	herdr-app	UNPACKAGED	omarchy-theme-set-herdr-app 의 대상 앱. 리포·AUR 패키지 없음 — 앱이 없으면 헬퍼가 그대로 끝난다
+rg	ripgrep	HARD	omarchy-plugin-clone 이 복제본 안의 id 를 바꿀 때 쓴다 — 메뉴 setup.plugin.clone
+delta	git-delta	OPT	omarchy-plugin-update 가 변경분을 보여 줄 때 있으면 쓴다. 없으면 git diff

@@ -22,7 +22,7 @@ BUILTINS = {
     "unset", "set", "shift", "return", "exit", "eval", "exec", "source",
     "trap", "read", "test", "true", "false", "wait", "shopt", "getopts",
     "break", "continue",
-    "command", "builtin", "type", "hash", "alias", "unalias", "let", "mapfile",
+    "command", "builtin", "type", "hash", "alias", "unalias", "let", "mapfile", "readarray",
     "compgen", "umask",
     "printf_",  # placeholder guard; printf itself is a base command, derived from pacman
 }
@@ -578,6 +578,8 @@ PROCESS_CALLS = {"subprocess.run", "subprocess.Popen", "subprocess.check_output"
 # (helper, argv expression) -> what it runs. A new one fails the audit as
 # UNRESOLVED_ARGV; one that is gone fails as STALE_ARGV_REVIEW.
 PYTHON_ARGV_REVIEWED = {
+    ("omarchy-file-select", "'omarchy-i18n files.selectFile'.split()"):
+        "omarchy-i18n, staged",
     ("omarchy-agent-usage-codex",
      "[codex, '-s', 'read-only', '-a', 'on-request', 'app-server']"):
         "the user's codex CLI; without it the collector reports nothing",

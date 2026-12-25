@@ -19,8 +19,8 @@ SUPER + K      →  Omarchy 스타일 키바인딩 뷰어
 
 | 패키지 | 버전 | 역할 |
 |---|---|---|
-| `cachy-omarchy-shell` | 4.6.2-3 | 핀된 Omarchy Quattro 셸 런타임 (Quickshell 트리, `omarchy-settings` 제외) |
-| `cachy-omarchy-overlay` | 1.0.2-11 | CachyOS 통합 계층 (래퍼 명령, Hyprland 바인딩, 기본값) |
+| `cachy-omarchy-shell` | 4.6.2-4 | 핀된 Omarchy Quattro 셸 런타임 (Quickshell 트리, `omarchy-settings` 제외) |
+| `cachy-omarchy-overlay` | 1.0.2-12 | CachyOS 통합 계층 (래퍼 명령, Hyprland 바인딩, 기본값) |
 | `cachy-omarchy-screensaver` | 1.3.1-2 | 업스트림의 네이티브 `omarchy-screensaver`. CACHYOS 문구를 넣어 소스에서 빌드한다 |
 
 업스트림 핀은 `upstream.lock`이 관리한다 (현재 `basecamp/omarchy @ v4.6.2`,
@@ -38,6 +38,11 @@ SUPER + K      →  Omarchy 스타일 키바인딩 뷰어
 구현한 잠금 인지 재시작 명령이다. 이전 `cachy-omarchy-shell`·
 `cachy-omarchy-launcher` 실행 명령은 삭제됐고, `cachy-omarchy-shell`은 런타임
 패키지 이름으로만 남아 있다.
+
+메뉴에서는 LocalSend 로 클립보드·파일·폴더를 공유하고(`Trigger > Share`, `localsend` 가
+설치돼 있을 때만 보인다), 사진·동영상을 변환하며(`Trigger > Transcode`), 셸 플러그인을
+관리한다(`Setup > Plugins`). git URL 로 추가한 플러그인은 셸 안에서 실행되는 외부 코드다.
+이 패키지가 싣지 않는 헬퍼를 부르는 업스트림 메뉴 행(대부분 패키지 설치·삭제)은 메뉴에서 뺀다.
 
 ## 세션 요구사항
 
@@ -153,7 +158,8 @@ Omarchy 와 동시에 hyprlock 을 띄우면 Omarchy 셸이 죽었다가 다시 
 모델이다. `bindings.lua`가 `hyprland.start` 이벤트(세션 시작 시 1회)에
 업스트림 `omarchy-launch-shell`을 실행한다. 이 감독자는 Qt가 죽으면 셸을 다시
 띄운다(분당 최대 5회). 수동 재시작은 `omarchy-restart-shell`이며 세션이 잠겨 있으면
-거부한다.
+거부한다. 셸이 답하지 않으면 Hyprland 가 잠기지 않았다고 확인해 줄 때만 진행하고,
+종료 요청을 무시하는 셸은 강제 종료한다. 재시작하는 동안에는 화면의 정지 화상이 덮는다.
 
 **업그레이드:** 기존 `~/.config/cachy-omarchy/hypr/bindings.lua` 는 `--force` 없이는
 덮어쓰지 않는다. `cachy-omarchy-doctor` 가 SUPER+K 가 삭제된
@@ -263,7 +269,6 @@ rollback 전체가 실패한다. 스크린세이버는 설치돼 있을 때만 �
 fallback 은 제공하지 않는다. 없으면 `cachy-omarchy-doctor` 가 경고한다. OCR·QR·화면 녹화는 이것을 쓰지 않는다.
 메뉴에는 로케일이 이미 생성된 언어만 나온다. 로케일을 생성하는 헬퍼는
 스테이징하지 않으므로 다른 로케일은 직접 생성한다(`/etc/locale.gen`, `locale-gen`).
-지역 형식 선택기도 스테이징하지 않아 `Setup > Region > Formats` 는 눌러도 아무 일도 하지 않는다.
 업스트림 기본 dock 은 `folio`·`omacalc`·`omawrite`·`cliamp`·Game Vibes·코딩 에이전트도 고정하는데, 이 패키지에는
 들어 있지 않다. 설치되지 않은 앱은 dock 에 나오지 않는다.
 셸이 화면을 잠근 채 죽으면 새로 뜬 셸이 잠금을 이어받아 잠금 화면을 다시 띄운다

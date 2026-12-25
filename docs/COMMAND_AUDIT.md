@@ -432,6 +432,19 @@ idle/lock/osd/battery는 업스트림 기본값대로 활성이다. 아래 helpe
 | `omarchy-webapp-install` | SAFE | package | 0.8.0. ~/.local/share/applications webapp .desktop + 아이콘. launch-webapp 가 Exec |
 | `omarchy-webapp-remove` | SAFE | package | 0.8.0. launch-webapp Exec .desktop 스캔/삭제. menu-select + update-desktop-database |
 | `omarchy-webapp-window-class` | SAFE | package | 4.5.0. 웹앱 URL 의 창 클래스를 계산하는 순수 bash. webapp-install 전이 |
+| `omarchy-file-select` | SAFE | package | xdg-desktop-portal 파일 선택기(python-gobject). menu-share 가 부른다 |
+| `omarchy-menu-share` | SAFE | package | LocalSend 로 클립보드·파일·폴더 공유. localsend(opt) 가 없으면 메뉴 행이 숨는다 |
+| `omarchy-transcode` | SAFE | package | 사진·동영상 변환. imagemagick/ffmpeg(opt) |
+| `omarchy-menu-file` | SAFE | package | transcode 의 파일 고르기 메뉴 |
+| `omarchy-menu-plugin` | SAFE | package | 메뉴 setup.plugin.* 의 플러그인 고르기 |
+| `omarchy-plugin-add` | SAFE | package | git 저장소에서 셸 플러그인을 확인 후 `~/.config/omarchy/plugins` 에 받는다 |
+| `omarchy-plugin-remove` | SAFE | package | 사용자 플러그인 삭제(확인 후) |
+| `omarchy-plugin-update` | SAFE | package | git 플러그인 갱신(diff 확인 후). git-delta(opt) |
+| `omarchy-plugin-enable` | SAFE | package | 셸 IPC 로 켠다 |
+| `omarchy-plugin-disable` | SAFE | package | 셸 IPC 로 끈다 |
+| `omarchy-plugin-clone` | SAFE | package | first-party 플러그인을 사용자 폴더로 복제. ripgrep |
+| `omarchy-plugin-list` | SAFE | package | 설치된 플러그인 목록 |
+| `omarchy-plugin-validate` | SAFE | package | manifest 검사 |
 <!-- STAGED_AUDIT_END -->
 
 ---
@@ -584,9 +597,9 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-menu-emoji` | SAFE | package | M10: verbatim stage (`shell toggle omarchy.emojis`) + `omarchy-menu-emoji-insert` closure. wtype/wl-copy 는 hard depends |
 | `omarchy-menu-herdr-keybindings` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
 | `omarchy-menu-keybindings` | ADAPTED | package | 패치 0003. SUPER+K 와 메뉴 Learn > Keybindings 행이 같은 패치된 업스트림 헬퍼(0003)를 부른다 |
-| `omarchy-menu-plugin` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
+| `omarchy-menu-plugin` | SAFE | package | 메뉴 setup.plugin.* 의 플러그인 고르기 |
 | `omarchy-menu-region-formats` | DISABLED | disable | 4.6.2: 날짜·숫자 형식(LC_*)을 고른다. 목록이 생성되지 않은 로케일까지 보여 주는데 로케일을 만드는 헬퍼(`omarchy-locale-generate`)를 올리지 않아 대부분 실패한다 — 올리려면 패치 0006 같은 거르기가 먼저다. 메뉴 Setup > Region > Formats 행에는 when 가드가 없어 그대로 보이고, 눌러도 아무 일도 하지 않는다 |
-| `omarchy-menu-share` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
+| `omarchy-menu-share` | SAFE | package | LocalSend 로 클립보드·파일·폴더 공유. localsend(opt) 가 없으면 메뉴 행이 숨는다 |
 | `omarchy-menu-timezone` | SAFE | package | 0.8.0 verbatim stage. timedatectl + menu-select + 대화형 sudo set-timezone |
 | `omarchy-menu-tmux-keybindings` | SAFE | package | 0.8.0 verbatim stage. tmux(opt) 바인딩 검색. config/tmux 폴백 미출시지만 exit 1 로 degrade |
 | `omarchy-network-status` | SAFE | package | 바 network 위젯 (M8 Tier A). 메뉴 `when` 가드로도 쓰인다 |
@@ -597,7 +610,7 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-pkg-install` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
 | `omarchy-pkg-present` | DISABLED | disable | pacman -Q 루프 자체는 동작하나, 가드 통과 시 미스테이지드 omarchy-pkg-install/-remove 행이 드러나 cascade 실패 — omarchy-hw-laptop 반증과 동일 패턴이라 올리지 않는다 |
 | `omarchy-pkg-remove` | DISABLED | disable | 패키지/설치 경로. 공식 omarchy 가정 |
-| `omarchy-plugin-add` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
+| `omarchy-plugin-add` | SAFE | package | git 저장소에서 셸 플러그인을 확인 후 `~/.config/omarchy/plugins` 에 받는다 |
 | `omarchy-plymouth-reset` | DISABLED | disable | 테마/plymouth/브랜딩. settings 패키지 가정 |
 | `omarchy-plymouth-set-by-theme` | DISABLED | disable | 테마/plymouth/브랜딩. settings 패키지 가정 |
 | `omarchy-plymouth-switcher` | DISABLED | disable | 테마/plymouth/브랜딩. settings 패키지 가정 |
@@ -701,7 +714,7 @@ REIMPLEMENT 아님. 업스트림 JSONC를 패치하거나 행을 지우지 않�
 | `omarchy-toggle-screensaver` | SAFE | package | 0.8.0 verbatim stage. omarchy-toggle screensaver-off 전이. 잠금 플러그인이 플래그 읽음 |
 | `omarchy-toggle-touchpad` | SAFE | package | 메뉴 Hardware > Touchpad. `hyprctl eval` 즉시 토글. hypr lua 지속은 CachyOS 에서 best-effort |
 | `omarchy-toggle-touchscreen` | SAFE | package | 메뉴 Hardware > Touchscreen. `hyprctl eval` 즉시 토글 |
-| `omarchy-transcode` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치 |
+| `omarchy-transcode` | SAFE | package | 사진·동영상 변환. imagemagick/ffmpeg(opt) |
 | `omarchy-tui-install` | SAFE | package | 0.8.0 verbatim stage. ~/.local/share/applications TUI .desktop + 아이콘 |
 | `omarchy-tui-remove` | SAFE | package | 0.8.0 verbatim stage. xdg-terminal-exec TUI .desktop 스캔/삭제 |
 | `omarchy-update` | DISABLED | disable | 공식 omarchy 전체 OS 가정. 바이너리 미설치. `tests/data/closure-exceptions.tsv` 등록(v0.9, milestone=never — Omarchy 패키지/채널/업데이트 시스템 자체를 취하지 않는 경계 결정, omarchy-channel-current 와 동일) |

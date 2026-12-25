@@ -1,7 +1,7 @@
 # Maintainer: Cachy Omarchy Overlay
 pkgname=cachy-omarchy-shell
 pkgver=4.6.2
-pkgrel=3
+pkgrel=4
 pkgdesc='Pinned Omarchy Quattro shell runtime for CachyOS (no omarchy-settings)'
 arch=('any')
 url='https://github.com/basecamp/omarchy'
@@ -60,7 +60,7 @@ depends=('quickshell' 'hyprland' 'uwsm' 'inotify-tools' 'libvips' 'procps-ng'
          # 배열 안 주석에 괄호를 쓰지 않는다: 테스트가 sed 범위로 배열을 뜨는데
          # 닫는 괄호 한 글자가 추출을 조용히 잘라먹는다.
          'tmux' 'foot' 'brightnessctl' 'ddcutil' 'lsp-plugins-lv2' 'socat'
-         'bluez-utils' 'desktop-file-utils' 'gtk-update-icon-cache' 'hyprpicker'
+         'bluez-utils' 'ripgrep' 'desktop-file-utils' 'gtk-update-icon-cache' 'hyprpicker'
          'iw' 'mpv' 'networkmanager' 'pacman-contrib' 'power-profiles-daemon'
          'usbutils'
          # 4.6: 테마의 dconf 조회, 암호화 드라이브 잠금 해제, 트레이 메뉴 위치.
@@ -70,7 +70,7 @@ depends=('quickshell' 'hyprland' 'uwsm' 'inotify-tools' 'libvips' 'procps-ng'
 # /usr/bin/omarchy-* 를 공식 omarchy 패키지와 같은 이름으로 소유한다. 상호
 # 배타가 의도다. provides 는 하지 않는다 — Omarchy 전체를 제공하지 않는다.
 conflicts=('omarchy')
-makedepends=('git')
+makedepends=('git' 'python')
 optdepends=(
   # v0.9 클로저 스캐너 실측으로 신규 선언(tests/data/command-packages.tsv 근거,
   # 18건). 메뉴/패널 항목이며 기본 경로에서 도달하지 않는다 — 사용자가 그
@@ -88,13 +88,16 @@ optdepends=(
   'kitty: omarchy-cmd-terminal-cwd 의 kitty 작업 디렉터리 조회'
   'discord: Discord 커뮤니티 실행 메뉴 항목'
   'dropbox-cli: AUR — Dropbox 패널 대상 애플리케이션'
-  'ffmpeg: 화면 녹화 인코딩'
+  'ffmpeg: 화면 녹화 인코딩, 메뉴의 동영상 변환(omarchy-transcode)'
+  'localsend: 메뉴의 공유(클립보드·파일·폴더). 없으면 그 행이 숨는다'
+  'xdg-desktop-portal-gtk: 공유·변환의 파일 선택 창(다른 FileChooser 포털이 있으면 불필요)'
+  'git-delta: omarchy-plugin-update 가 플러그인 변경분을 보기 좋게 보여 준다. 없으면 git diff'
   'ffmpegthumbnailer: 동영상 배경의 미리보기와 잠금 화면 정지 화면'
   'gpu-screen-recorder: 화면 녹화 메뉴 항목'
   # 바 투명 모드 텍스트 대비색(omarchy-bar-text-color).
   # 부재 시 헬퍼가 테마 전경색으로 폴백한다.
   'libnotify: SUPER+K 키바인딩 시트가 문제를 보고할 때 보내는 알림(omarchy-menu-keybindings). 부재 시 stderr 보고만 남는다'
-  'imagemagick: omarchy-bar-text-color 의 배경 대비 계산(투명 바 텍스트색). 부재 시 헬퍼가 테마 전경색으로 폴백한다'
+  'imagemagick: 메뉴의 사진 변환(omarchy-transcode), omarchy-bar-text-color 의 배경 대비 계산(투명 바 텍스트색). 부재 시 헬퍼가 테마 전경색으로 폴백한다'
   'tailscale: Tailscale 패널 대상 애플리케이션'
   'omasnap-bin: AUR — 스크린샷 전체와 클립보드 이미지 열기(4.5.0 부터 omasnap 이 grim/tensaku 를 대신한다), 폴백 없음'
   'owe: AUR — 동영상 배경과 배경 인트로. 없으면 정지 이미지로 남는다'

@@ -94,7 +94,8 @@ commit. The list of upstream helpers the closure scanner trusts is not stored:
   `migrate-notify`(Omarchy OS 전용), `fcitx5`(기존 입력기를 교체), `bt-agent`(확인 없는
   페어링), `tailscale-receive`(파일 공유 채택 때 재검토)
 - `version` (핀 표시·doctor)
-- `default/omarchy/omarchy-menu.jsonc` (메뉴 정의)
+- `default/omarchy/omarchy-menu.jsonc` (메뉴 정의) — 싣지 않은 헬퍼를 부르는 행은 스테이징할 때
+  뺀다(`packages/cachy-omarchy-shell/filter-menu.py`)
 - `config/omarchy/shell.json` — 핀 커밋 업스트림 원본과 같은 내용이다(v0.2.0 부터 바를
   켠 채 출고). 설치 원본은 아직 `overlay/defaults/shell.json` 사본이며 업스트림 원본을
   직접 설치하도록 바꾸는 일은 이슈 #4 에서 한다.

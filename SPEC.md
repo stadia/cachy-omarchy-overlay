@@ -1619,8 +1619,8 @@ keybinding invocation
 It should also report installed package versions:
 
 ```text
-Upstream Omarchy runtime: 4.6.2-3
-Overlay integration:      1.0.2-11
+Upstream Omarchy runtime: 4.6.2-4
+Overlay integration:      1.0.2-12
 ```
 
 ---
@@ -1987,8 +1987,10 @@ record lives in the private development tree
   `omarchy-theme-set` unconditionally calls the browser/keyboard hooks by
   name, both ship as no-op compat shims (`compat/bin/`, §44) — without them
   every theme switch leaks "command not found" to stderr while exiting 0.
-  The menu entries for excluded helpers remain visible as dead entries; that
-  is accepted rather than patching the staged `omarchy-menu.jsonc`.
+  Menu rows whose action calls an upstream helper that is not staged are removed
+  from the packaged `omarchy-menu.jsonc` at staging time (`filter-menu.py`);
+  submenus left empty are hidden by the shell. LocalSend share rows are shown
+  only when `localsend` is installed.
 - `omarchy-theme-install`/`-update`/`-remove` were Tier C ("network installs")
   but are staged as of 0.8.0: the audit read of the upstream scripts showed
   they are self-contained (`git clone`/`git pull`/`rm -rf ~/.config/omarchy/themes`
