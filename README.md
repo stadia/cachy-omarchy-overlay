@@ -20,8 +20,8 @@ Three Arch packages are produced.
 
 | Package | Version | Role |
 |---|---|---|
-| `cachy-omarchy-shell` | 4.6.2-3 | The pinned Omarchy Quattro shell runtime (Quickshell tree, `omarchy-settings` excluded) |
-| `cachy-omarchy-overlay` | 1.0.2-11 | The CachyOS integration layer (wrapper commands, Hyprland bindings, defaults) |
+| `cachy-omarchy-shell` | 4.6.2-4 | The pinned Omarchy Quattro shell runtime (Quickshell tree, `omarchy-settings` excluded) |
+| `cachy-omarchy-overlay` | 1.0.2-12 | The CachyOS integration layer (wrapper commands, Hyprland bindings, defaults) |
 | `cachy-omarchy-screensaver` | 1.3.1-2 | Upstream's native `omarchy-screensaver`, built from source with the CACHYOS text |
 
 The upstream pin is managed by `upstream.lock` (currently `basecamp/omarchy @ v4.6.2`,
@@ -37,6 +37,13 @@ Runtime commands come from the audited upstream helper set: `omarchy-menu toggle
 opens the launcher, `omarchy-menu-keybindings` opens the keybinding viewer,
 `omarchy-theme-set` applies a theme, and `omarchy-shell` sends IPC requests.
 `omarchy-restart-shell` is the overlay's lock-aware restart implementation.
+
+The menu also shares the clipboard, files or folders over LocalSend (`Trigger > Share`,
+shown only when `localsend` is installed), converts pictures and videos
+(`Trigger > Transcode`), and manages shell plugins (`Setup > Plugins`). A plugin added
+from a git URL is third-party code that runs inside your shell.
+Upstream menu rows that call a helper this package does not ship (mostly package install
+and removal) are removed from the packaged menu.
 The former `cachy-omarchy-shell` and `cachy-omarchy-launcher` commands have been removed;
 `cachy-omarchy-shell` remains the runtime package name.
 
@@ -160,7 +167,9 @@ The shell starts from **Hyprland autostart**, not from a systemd unit — the sa
 upstream omarchy uses. `bindings.lua` runs the upstream `omarchy-launch-shell` on the
 `hyprland.start` event (once per session); that supervisor relaunches the shell if Qt
 dies (up to 5 times a minute). Restart manually with `omarchy-restart-shell`, which
-refuses while the session is locked.
+refuses while the session is locked. If the shell does not answer, it goes on only when
+Hyprland reports the session unlocked, and kills a shell that ignores the quit request.
+A still of each screen covers the restart.
 
 **Upgrading:** an existing `~/.config/cachy-omarchy/hypr/bindings.lua` is never overwritten
 without `--force`. If `cachy-omarchy-doctor` reports that SUPER+K still runs the removed
@@ -265,7 +274,6 @@ clipboard history, fails; no fallback is shipped.
 `cachy-omarchy-doctor` warns when it is missing. OCR, QR and screen recording do not use it.
 The menu lists only languages whose locale is already generated: generate other
 locales yourself (`/etc/locale.gen`, `locale-gen`), since the helper that does it is not staged.
-The region format picker is not staged either, so `Setup > Region > Formats` does nothing.
 Upstream's default dock also pins `folio`, `omacalc`, `omawrite`, `cliamp`, Game Vibes and the
 coding agent; this package does not ship them, and an app that is not installed is left out of the dock.
 If the shell dies while the session is locked, the next shell takes the lock over and shows

@@ -160,3 +160,15 @@ the lookup is empty and the helper stops at the first app, so the app grid shows
 Upstream issue: not filed.
 
 Can remove when: upstream normalizes the directories itself.
+
+## Menu rows without a staged helper (staging step, not a patch)
+
+Script: `filter-menu.py`, run at the end of `stage-upstream.sh`
+
+Reason: about half of the upstream menu calls helpers this package does not ship (package install and removal,
+boot, accounts). Those rows showed and failed. The script drops a row when its `action` names a file in upstream
+`bin/` that is neither staged nor an overlay compat copy, and shows the `trigger.share.*` rows only when
+`localsend` is installed. The build fails if a row no longer fits on one line. Test:
+`tests/package/test_menu_filter.sh`.
+
+Can remove when: upstream guards those rows itself.

@@ -229,3 +229,16 @@ verbatim	omarchy-theme-set-qt	4.6.2: Qt 앱 아이콘 테마
 verbatim	omarchy-tray-context-menu	4.6.2: 트레이 항목 컨텍스트 메뉴
 data	default/hypr/monitor-settings.lua	4.6.2
 data	applications/omarchy-launch-editor.desktop	4.6.2
+verbatim	omarchy-file-select	share, transcode, plugin management
+verbatim	omarchy-menu-share	share, transcode, plugin management
+verbatim	omarchy-transcode	share, transcode, plugin management
+verbatim	omarchy-menu-file	share, transcode, plugin management
+verbatim	omarchy-menu-plugin	share, transcode, plugin management
+verbatim	omarchy-plugin-add	share, transcode, plugin management
+verbatim	omarchy-plugin-remove	share, transcode, plugin management
+verbatim	omarchy-plugin-update	share, transcode, plugin management
+verbatim	omarchy-plugin-enable	share, transcode, plugin management
+verbatim	omarchy-plugin-disable	share, transcode, plugin management
+verbatim	omarchy-plugin-clone	share, transcode, plugin management
+verbatim	omarchy-plugin-list	share, transcode, plugin management
+verbatim	omarchy-plugin-validate	share, transcode, plugin management

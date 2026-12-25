@@ -152,6 +152,23 @@ done
 # 스탠자 자체는 우리가 복사하지 않는다 — 업스트림 소유다.
 helpers=(
   omarchy-menu-select
+  # 공유(LocalSend)·미디어 변환·셸 플러그인 관리. 패키지 설치 없이 동작한다.
+  # file-select 는 xdg-desktop-portal 파일 선택기를 쓰는 Python(python-gobject).
+  # plugin-add 는 사용자가 고른 git 저장소의 QML 을 ~/.config/omarchy/plugins 에
+  # 받는다 — 업스트림처럼 확인을 거친다.
+  omarchy-file-select
+  omarchy-menu-share
+  omarchy-transcode
+  omarchy-menu-file
+  omarchy-menu-plugin
+  omarchy-plugin-add
+  omarchy-plugin-remove
+  omarchy-plugin-update
+  omarchy-plugin-enable
+  omarchy-plugin-disable
+  omarchy-plugin-clone
+  omarchy-plugin-list
+  omarchy-plugin-validate
   omarchy-cmd-present
   omarchy-audio-output-sink
   omarchy-network-status
@@ -509,3 +526,8 @@ done
 install -D -m644 "$defaults/shell.json" \
   "$dest/usr/share/cachy-omarchy/upstream/config/omarchy/shell.json"
 install -D -m644 "$src/LICENSE" "$dest/usr/share/licenses/cachy-omarchy-shell/LICENSE"
+
+# 싣지 않은 헬퍼를 부르는 메뉴 행을 뺀다. 헬퍼를 모두 실은 뒤여야 한다.
+python3 "$(dirname "${BASH_SOURCE[0]}")/filter-menu.py" \
+  "$dest/usr/share/cachy-omarchy/upstream/default/omarchy/omarchy-menu.jsonc" \
+  "$src/bin" "$dest/usr/share/cachy-omarchy/upstream/bin"
